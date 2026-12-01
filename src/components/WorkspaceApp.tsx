@@ -22,7 +22,6 @@ import {
   getAuthHeaders,
   setLocalAuthToken,
 } from '@/lib/api-client';
-import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import type { ChatStreamEvent } from '@/server/ai/stream';
 import type {
   AgentRecord,
@@ -266,8 +265,10 @@ export function WorkspaceApp() {
 
   const handleSignOut = async () => {
     try {
-      const sb = getSupabaseBrowserClient();
-      if (sb) await sb.auth.signOut().catch(() => undefined);
+      // Clears the httpOnly session cookies set by /api/auth/session.
+      await fetch('/api/auth/session', { method: 'DELETE', credentials: 'same-origin' }).catch(
+        () => undefined,
+      );
       if (backendMode === 'local_sandbox') {
         await fetch('/api/auth/local', {
           method: 'POST',
@@ -278,6 +279,7 @@ export function WorkspaceApp() {
     } finally {
       setLocalAuthToken(null);
       setAuthenticated(false);
+      setBootError(null);
       setProfile(null);
       setConversations([]);
       setMessages([]);

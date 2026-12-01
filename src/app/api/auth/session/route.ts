@@ -10,8 +10,15 @@ import {
   resolveAuthEmail,
   validateIdentityName,
 } from '@/server/auth/identity';
+import {
+  applySessionCookies,
+  clearSessionCookies,
+  SESSION_ACCESS_COOKIE,
+  SESSION_REFRESH_COOKIE,
+} from '@/server/auth/session-cookies';
 import { enforceRateLimit } from '@/server/security/rate-limit';
 import { logger } from '@/server/logging/logger';
+import { cookies } from 'next/headers';
 
 const sessionSchema = z.object({
   action: z.enum(['signin', 'signup']),
@@ -20,19 +27,11 @@ const sessionSchema = z.object({
   locale: z.enum(['en', 'fa']).optional(),
 });
 
-export interface SessionPayload {
-  access_token: string;
-  refresh_token: string;
-  expires_at: number | null;
-  expires_in: number;
-  token_type: string;
-  user: { id: string; name: string };
-}
+const SESSION_TIMEOUT_MS = 12_000;
 
 function clientIp(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for');
-  const ip = forwarded?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
-  return ip;
+  return forwarded?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
 }
 
 function anonClient() {
@@ -44,31 +43,28 @@ function anonClient() {
   });
 }
 
-/**
- * Diagnostics (no secrets, no identifiers): lets operators confirm the deployment can
- * authenticate and provision accounts before a user ever submits the form.
- */
-export async function GET() {
-  return NextResponse.json(
-    {
-      nameAndPasswordOnly: true,
-      supabaseAuthConfigured: Boolean(
-        process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-      ),
-      provisioningConfigured: Boolean(
-        process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY,
-      ),
-    },
-    { headers: { 'Cache-Control': 'no-store' } },
-  );
+/** Bounds every Supabase round-trip so a slow upstream fails loudly instead of hanging. */
+async function bounded<T>(work: PromiseLike<T>, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new AppError('INTERNAL_ERROR', `Authentication timed out while ${label}. Please retry.`, 504)),
+      SESSION_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /**
- * Name + password sessions.
+ * Name + password authentication, executed entirely server-side.
  *
- * The UI collects only a name and a password. This route maps the name to its
- * deterministic internal address, authenticates against Supabase Auth, and returns
- * the session tokens for the browser client to adopt via `setSession`.
+ * The browser posts { action, name, password } to this endpoint and receives an httpOnly
+ * session cookie. Supabase is never contacted from the browser, so the workspace still
+ * signs in on networks where *.supabase.co is filtered or slow.
  */
 export async function POST(request: Request) {
   try {
@@ -83,7 +79,7 @@ export async function POST(request: Request) {
     if (resolved.isEmail && body.action === 'signup') {
       throw new AppError(
         'VALIDATION_ERROR',
-        'Choose a name (letters and digits) to create an account — email addresses are only used to sign in to existing accounts.',
+        'Choose a name to create an account — email addresses only work for existing accounts.',
         400,
       );
     }
@@ -92,7 +88,7 @@ export async function POST(request: Request) {
     if (!supabase) {
       throw new AppError(
         'INTERNAL_ERROR',
-        'Authentication is not configured on this deployment. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.',
+        'Authentication is not configured on this deployment.',
         500,
       );
     }
@@ -108,14 +104,10 @@ export async function POST(request: Request) {
         throw new AppError('INTERNAL_ERROR', 'Account provisioning is not configured on this deployment.', 500);
       }
 
-      // Friendly duplicate check before touching Auth.
-      // Exact match keeps PostgREST wildcards out of the comparison; case variants
-      // are additionally caught by the deterministic address collision below.
-      const { data: existing, error: lookupError } = await admin
-        .from('profiles')
-        .select('id')
-        .eq('username', validated.name)
-        .limit(1);
+      const { data: existing, error: lookupError } = await bounded(
+        admin.from('profiles').select('id').eq('username', validated.name).limit(1),
+        'checking the name',
+      );
       if (lookupError) {
         logger.error('auth.signup.username_lookup_failed', { message: lookupError.message });
         throw new AppError('INTERNAL_ERROR', 'Could not verify the name. Please try again.', 500);
@@ -124,16 +116,19 @@ export async function POST(request: Request) {
         throw new AppError('CONFLICT', 'This name is already taken. Try signing in instead.', 409);
       }
 
-      const { data: created, error: createError } = await admin.auth.admin.createUser({
-        email: identityEmail(validated.name),
-        password: body.password,
-        email_confirm: true,
-        user_metadata: {
-          username: validated.name,
-          full_name: validated.name,
-          locale: body.locale ?? 'en',
-        },
-      });
+      const { data: created, error: createError } = await bounded(
+        admin.auth.admin.createUser({
+          email: identityEmail(validated.name),
+          password: body.password,
+          email_confirm: true,
+          user_metadata: {
+            username: validated.name,
+            full_name: validated.name,
+            locale: body.locale ?? 'en',
+          },
+        }),
+        'creating the account',
+      );
 
       if (createError || !created?.user) {
         const raw = `${createError?.message ?? ''} ${createError?.code ?? ''}`.toLowerCase();
@@ -152,11 +147,10 @@ export async function POST(request: Request) {
       logger.info('auth.signup.created', { userId: created.user.id });
     }
 
-    // Authenticate the resolved identity (also right after signup) to mint a session.
-    const { data: signIn, error: signInError } = await supabase.auth.signInWithPassword({
-      email: resolved.email,
-      password: body.password,
-    });
+    const { data: signIn, error: signInError } = await bounded(
+      supabase.auth.signInWithPassword({ email: resolved.email, password: body.password }),
+      'starting the session',
+    );
 
     if (signInError || !signIn?.session) {
       if (body.action === 'signup') {
@@ -169,7 +163,7 @@ export async function POST(request: Request) {
       throw new AppError('UNAUTHORIZED', 'Name or password is incorrect.', 401);
     }
 
-    const profileName =
+    const displayName =
       normalizeIdentityName(
         (signIn.user.user_metadata?.username as string | undefined) ||
           (signIn.user.user_metadata?.full_name as string | undefined) ||
@@ -177,21 +171,43 @@ export async function POST(request: Request) {
           'User',
       ) || 'User';
 
-    const payload: SessionPayload = {
-      access_token: signIn.session.access_token,
-      refresh_token: signIn.session.refresh_token,
-      expires_at: signIn.session.expires_at ?? null,
-      expires_in: signIn.session.expires_in ?? 3600,
-      token_type: signIn.session.token_type ?? 'bearer',
-      user: { id: signIn.user.id, name: profileName },
-    };
-
     logger.info('auth.session.issued', { userId: signIn.user.id, action: body.action });
 
-    return NextResponse.json(payload, {
-      headers: { 'Cache-Control': 'no-store' },
+    const response = NextResponse.json(
+      { user: { id: signIn.user.id, name: displayName }, action: body.action },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
+    return applySessionCookies(response, {
+      access_token: signIn.session.access_token,
+      refresh_token: signIn.session.refresh_token,
     });
   } catch (err) {
     return handleApiError(err, 'api/auth/session');
   }
+}
+
+/** Sign out: clears the httpOnly session cookies (and any stale local sandbox token). */
+export async function DELETE() {
+  const cookieStore = await cookies();
+  cookieStore.delete(SESSION_ACCESS_COOKIE);
+  cookieStore.delete(SESSION_REFRESH_COOKIE);
+  const response = NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
+  return clearSessionCookies(response);
+}
+
+/** Secret-free diagnostics for operators. */
+export async function GET() {
+  return NextResponse.json(
+    {
+      nameAndPasswordOnly: true,
+      supabaseAuthConfigured: Boolean(
+        process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      ),
+      provisioningConfigured: Boolean(
+        process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY,
+      ),
+      sessionTransport: 'httpOnly-cookie',
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }

@@ -5,31 +5,26 @@ import { Globe, KeyRound, Layers, Lock, Moon, ShieldCheck, Sun } from 'lucide-re
 import { AuroraMark } from '@/components/brand/AuroraMark';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/components/ui/ThemeProvider';
-import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { apiFetch, setLocalAuthToken } from '@/lib/api-client';
 import { withTimeout } from '@/lib/async';
-import { normalizeIdentityName, resolveAuthEmail, validateIdentityName } from '@/lib/identity';
+import { validateIdentityName } from '@/lib/identity';
 
 const MIN_PASSWORD_LENGTH = 6;
 const AUTH_TIMEOUT_MS = 20_000;
 
-/** Translates Supabase Auth / transport errors into calm, actionable copy. */
-function describeAuthError(
-  message: string,
-  t: ReturnType<typeof useI18n>['t'],
-  mode: 'signin' | 'signup',
-): string {
-  const raw = (message || '').toLowerCase();
-
-  if (raw.includes('invalid login credentials')) return t.auth.invalidCredentials;
-  if (raw.includes('already registered') || raw.includes('already been registered')) {
-    return t.auth.nameTaken;
+/** Maps API error codes to calm, actionable, localized copy. */
+function describeApiError(err: unknown, t: ReturnType<typeof useI18n>['t'], mode: 'signin' | 'signup'): string {
+  if (err && typeof err === 'object' && 'code' in err) {
+    const code = String((err as { code?: unknown }).code ?? '');
+    const status = Number((err as { status?: unknown }).status ?? 0);
+    if (code === 'UNAUTHORIZED') return t.auth.invalidCredentials;
+    if (code === 'CONFLICT') return t.auth.nameTaken;
+    if (code === 'RATE_LIMITED') return t.auth.rateLimited;
+    if (code === 'TIMEOUT' || code === 'NETWORK_ERROR') return t.auth.networkError;
+    if (code === 'VALIDATION_ERROR' && err instanceof Error) return err.message;
+    if (status >= 500) return t.auth.authFailed;
   }
-  if (raw.includes('rate limit') || raw.includes('too many')) return t.auth.rateLimited;
-  if (raw.includes('timed out') || raw.includes('timeout') || raw.includes('failed to fetch')) {
-    return t.auth.networkError;
-  }
-  if (raw.includes('email not confirmed')) return t.auth.emailConfirmationRequired;
+  if (err instanceof Error && err.message) return err.message;
   return mode === 'signup' ? t.auth.signUpFailed : t.auth.authFailed;
 }
 
@@ -48,51 +43,18 @@ export function AuthView({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const runSupabaseAuth = async (trimmedName: string) => {
-    const sb = getSupabaseBrowserClient();
-    if (!sb) throw new Error(t.auth.authUnavailable);
-
-    const identity = resolveAuthEmail(trimmedName);
-    if (!identity.ok) throw new Error(identity.message);
-
-    // Literal emails keep working for accounts created before the name-based form.
-    const email = identity.email;
-    const displayName = identity.isEmail
-      ? normalizeIdentityName(trimmedName.split('@')[0] ?? '') || 'User'
-      : (identity.name ?? trimmedName);
-
-    if (mode === 'signup') {
-      if (identity.isEmail) throw new Error(t.auth.signUpNeedsName);
-
-      const { data, error: signUpError } = await withTimeout(
-        sb.auth.signUp({
-          email,
-          password,
-          options: { data: { username: displayName, full_name: displayName, locale } },
-        }),
-        AUTH_TIMEOUT_MS,
-        t.auth.networkError,
-      );
-
-      if (signUpError) throw new Error(describeAuthError(signUpError.message, t, mode));
-      if (data.session) return;
-
-      // Email confirmation off (default here): sign straight in.
-      const { error: signInError } = await withTimeout(
-        sb.auth.signInWithPassword({ email, password }),
-        AUTH_TIMEOUT_MS,
-        t.auth.networkError,
-      );
-      if (signInError) throw new Error(t.auth.emailConfirmationRequired);
-      return;
-    }
-
-    const { error: signInError } = await withTimeout(
-      sb.auth.signInWithPassword({ email, password }),
+  const runServerAuth = async (trimmedName: string) => {
+    // Name + password is verified by our server (which talks to Supabase). The browser
+    // only receives an httpOnly session cookie, so filtered/slow Supabase networks and
+    // browsers that cannot reach *.supabase.co are not a problem.
+    await withTimeout(
+      apiFetch<{ user: { id: string; name: string } }>('/api/auth/session', {
+        method: 'POST',
+        body: JSON.stringify({ action: mode, name: trimmedName, password, locale }),
+      }),
       AUTH_TIMEOUT_MS,
       t.auth.networkError,
     );
-    if (signInError) throw new Error(describeAuthError(signInError.message, t, mode));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -119,7 +81,7 @@ export function AuthView({
 
     try {
       if (backendMode === 'supabase') {
-        await runSupabaseAuth(trimmedName);
+        await runServerAuth(trimmedName);
         onAuthenticated();
         return;
       }
@@ -136,7 +98,7 @@ export function AuthView({
       setLocalAuthToken(res.token);
       onAuthenticated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.auth.authFailed);
+      setError(describeApiError(err, t, mode));
       setLoading(false);
     }
   };

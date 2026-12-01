@@ -1,8 +1,28 @@
 import { cookies } from 'next/headers';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { AppError } from '@/server/errors/app-error';
 import { createSupabaseUserServerClient, getSupabaseAdminClient } from '@/lib/supabase/server';
 import { isSupabaseReachableFromServer, readLocalDb } from '@/server/storage/local-fallback';
+import {
+  SESSION_ACCESS_COOKIE,
+  SESSION_COOKIE_OPTIONS,
+  SESSION_REFRESH_COOKIE,
+} from '@/server/auth/session-cookies';
+
+const AUTH_CALL_TIMEOUT_MS = 10_000;
+
+function withDeadline<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new AppError('INTERNAL_ERROR', 'Authentication timed out. Please retry.', 504)),
+      AUTH_CALL_TIMEOUT_MS,
+    );
+  });
+  return Promise.race([work, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  }) as Promise<T>;
+}
 
 export interface AuthenticatedContext {
   userId: string;
@@ -27,21 +47,60 @@ export async function requireAuth(request?: Request): Promise<AuthenticatedConte
   const supabaseOnline = await isSupabaseReachableFromServer();
 
   if (supabaseOnline) {
-    const supabase = await createSupabaseUserServerClient(bearerToken);
-    if (!supabase) {
-      throw new AppError('INTERNAL_ERROR', 'Supabase client is not configured.', 500);
-    }
-    const { data, error } = bearerToken
-      ? await supabase.auth.getUser(bearerToken)
-      : await supabase.auth.getUser();
+    const cookieStore = await cookies().catch(() => null);
+    const accessCookie = cookieStore?.get(SESSION_ACCESS_COOKIE)?.value;
+    const refreshCookie = cookieStore?.get(SESSION_REFRESH_COOKIE)?.value;
 
-    if (error || !data?.user) {
+    // Bearer tokens (API clients, local sandbox) take precedence over the cookie session.
+    const accessToken = bearerToken ?? accessCookie;
+    if (!accessToken) {
       throw new AppError('UNAUTHORIZED', 'Authentication required. Please sign in.', 401);
     }
 
+    const resolveUser = async (token: string): Promise<User | null> => {
+      const client = await createSupabaseUserServerClient(token);
+      if (!client) throw new AppError('INTERNAL_ERROR', 'Supabase client is not configured.', 500);
+      const { data } = await withDeadline(client.auth.getUser(token));
+      return data?.user ?? null;
+    };
+
+    let user: User | null = null;
+    try {
+      user = await resolveUser(accessToken);
+    } catch (err) {
+      if (err instanceof AppError && err.code === 'INTERNAL_ERROR') throw err;
+    }
+
+    // Access token expired: rotate it with the refresh cookie, server-side, once.
+    if (!user && refreshCookie && !bearerToken) {
+      const refreshed = await refreshSession(refreshCookie);
+      if (refreshed) {
+        user = refreshed.user;
+        if (cookieStore) {
+          try {
+            cookieStore.set(SESSION_ACCESS_COOKIE, refreshed.access_token, {
+              ...SESSION_COOKIE_OPTIONS,
+              maxAge: 60 * 60,
+            });
+            cookieStore.set(SESSION_REFRESH_COOKIE, refreshed.refresh_token, {
+              ...SESSION_COOKIE_OPTIONS,
+              maxAge: 60 * 60 * 24 * 30,
+            });
+          } catch {
+            // Read-only cookie context (e.g. streaming route); the session still works.
+          }
+        }
+      }
+    }
+
+    if (!user) {
+      throw new AppError('UNAUTHORIZED', 'Authentication required. Please sign in.', 401);
+    }
+
+    const supabase = await createSupabaseUserServerClient(accessToken);
     return {
-      userId: data.user.id,
-      email: data.user.email ?? '',
+      userId: user.id,
+      email: user.email ?? '',
       mode: 'supabase',
       supabase,
       admin: getSupabaseAdminClient() ?? supabase,
@@ -106,4 +165,31 @@ export async function requireAuth(request?: Request): Promise<AuthenticatedConte
   }
 
   throw new AppError('UNAUTHORIZED', 'Authentication required. Please sign in.', 401);
+}
+
+
+/** Exchanges a refresh token for a fresh session using the anon key (server-side only). */
+async function refreshSession(
+  refreshToken: string,
+): Promise<{ user: User; access_token: string; refresh_token: string } | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return null;
+
+  try {
+    const client = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const { data, error } = await withDeadline(
+      client.auth.refreshSession({ refresh_token: refreshToken }),
+    );
+    if (error || !data.session?.access_token || !data.user) return null;
+    return {
+      user: data.user,
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+    };
+  } catch {
+    return null;
+  }
 }

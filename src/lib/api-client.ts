@@ -1,7 +1,5 @@
 'use client';
 
-import { getSupabaseBrowserClient } from '@/lib/supabase/client';
-
 let localTokenMemory: string | null = null;
 
 export function setLocalAuthToken(token: string | null): void {
@@ -23,18 +21,12 @@ export function getLocalAuthToken(): string | null {
   return null;
 }
 
+/**
+ * Production sessions are httpOnly cookies set by /api/auth/session, so the browser sends
+ * them automatically and never contacts Supabase or holds a token in JS. The only manual
+ * header is the local sandbox token used by offline previews.
+ */
 export async function getAuthHeaders(): Promise<Record<string, string>> {
-  const sb = getSupabaseBrowserClient();
-  if (sb) {
-    try {
-      const { data } = await sb.auth.getSession();
-      if (data.session?.access_token) {
-        return { Authorization: `Bearer ${data.session.access_token}` };
-      }
-    } catch {
-      // Fallback to local token if Supabase browser session is unavailable
-    }
-  }
   const localToken = getLocalAuthToken();
   if (localToken) {
     return { Authorization: `Bearer ${localToken}` };
@@ -77,6 +69,7 @@ export async function apiFetch<T>(
   let res: Response;
   try {
     res = await fetch(path, {
+      credentials: 'same-origin',
       ...init,
       headers,
       signal: init.signal ?? controller.signal,
