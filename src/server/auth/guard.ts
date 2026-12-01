@@ -48,8 +48,23 @@ export async function requireAuth(request?: Request): Promise<AuthenticatedConte
 
   if (supabaseOnline) {
     const cookieStore = await cookies().catch(() => null);
-    const accessCookie = cookieStore?.get(SESSION_ACCESS_COOKIE)?.value;
-    const refreshCookie = cookieStore?.get(SESSION_REFRESH_COOKIE)?.value;
+
+    // Prefer the request's own Cookie header when a Request is available (works for
+    // streaming routes and for callers that build a synthetic request), then fall back
+    // to the framework cookie store.
+    const rawCookieHeader = request?.headers.get('cookie') ?? '';
+    const parseCookie = (name: string): string | undefined => {
+      if (!rawCookieHeader) return undefined;
+      for (const part of rawCookieHeader.split(';')) {
+        const [key, ...rest] = part.trim().split('=');
+        if (key === name) return decodeURIComponent(rest.join('='));
+      }
+      return undefined;
+    };
+
+    const accessCookie = parseCookie(SESSION_ACCESS_COOKIE) ?? cookieStore?.get(SESSION_ACCESS_COOKIE)?.value;
+    const refreshCookie =
+      parseCookie(SESSION_REFRESH_COOKIE) ?? cookieStore?.get(SESSION_REFRESH_COOKIE)?.value;
 
     // Bearer tokens (API clients, local sandbox) take precedence over the cookie session.
     const accessToken = bearerToken ?? accessCookie;

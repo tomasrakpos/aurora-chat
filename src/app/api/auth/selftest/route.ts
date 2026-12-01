@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { getSupabaseAdminClient } from '@/lib/supabase/server';
 import { identityEmail, normalizeIdentityName } from '@/server/auth/identity';
+import { requireAuth } from '@/server/auth/guard';
+import { SESSION_ACCESS_COOKIE } from '@/server/auth/session-cookies';
 
 /**
  * Operator self-test for the name → account → session pipeline.
@@ -58,6 +60,7 @@ export async function GET(request: Request) {
   });
 
   let userId: string | null = null;
+  let accessToken: string | null = null;
 
   results.push(
     await step('provision-user', async () => {
@@ -95,7 +98,22 @@ export async function GET(request: Request) {
     await step('password-signin', async () => {
       const { data, error } = await anon.auth.signInWithPassword({ email, password });
       if (error || !data?.session) throw new Error(error?.message ?? 'no session');
+      accessToken = data.session.access_token;
       return { hasAccessToken: Boolean(data.session.access_token), expiresIn: data.session.expires_in };
+    }),
+  );
+
+  results.push(
+    await step('cookie-guard', async () => {
+      if (!accessToken) throw new Error('no access token from sign-in');
+      // Exactly what /api/me and every other route does with the httpOnly cookie.
+      const context = await requireAuth(
+        new Request('https://selftest.local/api/me', {
+          headers: { cookie: `${SESSION_ACCESS_COOKIE}=${accessToken}` },
+        }),
+      );
+      if (context.userId !== userId) throw new Error('guard resolved a different user');
+      return { mode: context.mode, userIdMatches: true };
     }),
   );
 
