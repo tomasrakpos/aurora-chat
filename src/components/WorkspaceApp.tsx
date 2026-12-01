@@ -199,13 +199,12 @@ export function WorkspaceApp() {
       setAuthenticated(true);
     } catch (err) {
       setAuthenticated(false);
-      // Surface the real reason instead of silently bouncing back to the login form.
+      // A 401 simply means "not signed in yet" → show the login form.
+      // Anything else (timeout, outage, rejected session) is surfaced with Retry / Sign out.
       if (err instanceof ApiClientError) {
-        setBootError(
-          err.status === 401
-            ? t.auth.sessionNotAccepted
-            : err.message || t.auth.bootFailed,
-        );
+        if (err.status !== 401) {
+          setBootError(err.message || t.auth.bootFailed);
+        }
       } else {
         setBootError(err instanceof Error ? err.message : t.auth.bootFailed);
       }
