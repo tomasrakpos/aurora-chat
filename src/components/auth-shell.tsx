@@ -1,9 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Sparkles, ArrowRight, ArrowLeft, Loader2, ShieldCheck, KeyRound, Landmark } from 'lucide-react';
+import { Sparkles, ArrowRight, ArrowLeft, Loader2, ShieldCheck, KeyRound, Landmark, Globe } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useLocale } from '@/components/locale-provider';
 
@@ -18,6 +18,13 @@ export function AuthShell({ mode }: { mode: 'login' | 'signup' }) {
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Local sandbox/preview hosts can't reach Supabase, so local sign-in always
+  // fails there. Offer a straight path to the hosted deployment instead.
+  const [isLocalPreview, setIsLocalPreview] = useState(false);
+  useEffect(() => {
+    const h = window.location.hostname;
+    setIsLocalPreview(h === 'localhost' || h === '127.0.0.1' || h.endsWith('.e2b.app') || h.endsWith('.vercel.run'));
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -195,6 +202,23 @@ export function AuthShell({ mode }: { mode: 'login' | 'signup' }) {
               )}
             </button>
           </form>
+
+          {isLocalPreview && (
+            <>
+              <hr className="gold-rule my-6" />
+              <a
+                href="https://aurora-workspace-tomasrakpos.vercel.app"
+                className="flex items-center justify-center gap-2 w-full rounded-xl border border-[rgb(var(--gold)/0.45)] bg-[rgb(var(--gold)/0.06)] text-ink-gold-strong text-sm font-semibold py-3 transition-all hover:bg-[rgb(var(--gold)/0.12)] hover:border-[rgb(var(--gold)/0.65)]"
+              >
+                <Globe className="h-4 w-4" strokeWidth={1.75} />
+                Continue on the hosted site — no local signup needed
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} />
+              </a>
+              <p className="mt-2 text-center text-[10px] leading-relaxed text-ink-muted">
+                Sign-in does not work on this local preview (it has no database access).<br />The same button is intentionally hidden on the live site.
+              </p>
+            </>
+          )}
 
           <hr className="gold-rule my-6" />
 
