@@ -54,6 +54,8 @@ export class ApiClientError extends Error {
   }
 }
 
+export const API_TIMEOUT_MS = 25_000;
+
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
@@ -67,10 +69,34 @@ export async function apiFetch<T>(
     ...((init.headers as Record<string, string>) ?? {}),
   };
 
-  const res = await fetch(path, {
-    ...init,
-    headers,
-  });
+  // Hard ceiling so a stalled upstream can never leave the UI spinning for minutes.
+  const controller = new AbortController();
+  const hasCallerSignal = Boolean(init.signal);
+  const timer = hasCallerSignal ? null : setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...init,
+      headers,
+      signal: init.signal ?? controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new ApiClientError(
+        'The request timed out. Please check your connection and try again.',
+        'TIMEOUT',
+        408,
+      );
+    }
+    throw new ApiClientError(
+      'Could not reach Aurora. Check your connection and try again.',
+      'NETWORK_ERROR',
+      0,
+    );
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;

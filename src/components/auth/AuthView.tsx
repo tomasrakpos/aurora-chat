@@ -7,8 +7,31 @@ import { useI18n } from '@/i18n';
 import { useTheme } from '@/components/ui/ThemeProvider';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { apiFetch, setLocalAuthToken } from '@/lib/api-client';
+import { withTimeout } from '@/lib/async';
+import { normalizeIdentityName, resolveAuthEmail, validateIdentityName } from '@/lib/identity';
 
 const MIN_PASSWORD_LENGTH = 6;
+const AUTH_TIMEOUT_MS = 20_000;
+
+/** Translates Supabase Auth / transport errors into calm, actionable copy. */
+function describeAuthError(
+  message: string,
+  t: ReturnType<typeof useI18n>['t'],
+  mode: 'signin' | 'signup',
+): string {
+  const raw = (message || '').toLowerCase();
+
+  if (raw.includes('invalid login credentials')) return t.auth.invalidCredentials;
+  if (raw.includes('already registered') || raw.includes('already been registered')) {
+    return t.auth.nameTaken;
+  }
+  if (raw.includes('rate limit') || raw.includes('too many')) return t.auth.rateLimited;
+  if (raw.includes('timed out') || raw.includes('timeout') || raw.includes('failed to fetch')) {
+    return t.auth.networkError;
+  }
+  if (raw.includes('email not confirmed')) return t.auth.emailConfirmationRequired;
+  return mode === 'signup' ? t.auth.signUpFailed : t.auth.authFailed;
+}
 
 export function AuthView({
   backendMode,
@@ -25,12 +48,61 @@ export function AuthView({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const runSupabaseAuth = async (trimmedName: string) => {
+    const sb = getSupabaseBrowserClient();
+    if (!sb) throw new Error(t.auth.authUnavailable);
+
+    const identity = resolveAuthEmail(trimmedName);
+    if (!identity.ok) throw new Error(identity.message);
+
+    // Literal emails keep working for accounts created before the name-based form.
+    const email = identity.email;
+    const displayName = identity.isEmail
+      ? normalizeIdentityName(trimmedName.split('@')[0] ?? '') || 'User'
+      : (identity.name ?? trimmedName);
+
+    if (mode === 'signup') {
+      if (identity.isEmail) throw new Error(t.auth.signUpNeedsName);
+
+      const { data, error: signUpError } = await withTimeout(
+        sb.auth.signUp({
+          email,
+          password,
+          options: { data: { username: displayName, full_name: displayName, locale } },
+        }),
+        AUTH_TIMEOUT_MS,
+        t.auth.networkError,
+      );
+
+      if (signUpError) throw new Error(describeAuthError(signUpError.message, t, mode));
+      if (data.session) return;
+
+      // Email confirmation off (default here): sign straight in.
+      const { error: signInError } = await withTimeout(
+        sb.auth.signInWithPassword({ email, password }),
+        AUTH_TIMEOUT_MS,
+        t.auth.networkError,
+      );
+      if (signInError) throw new Error(t.auth.emailConfirmationRequired);
+      return;
+    }
+
+    const { error: signInError } = await withTimeout(
+      sb.auth.signInWithPassword({ email, password }),
+      AUTH_TIMEOUT_MS,
+      t.auth.networkError,
+    );
+    if (signInError) throw new Error(describeAuthError(signInError.message, t, mode));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     const trimmedName = name.trim();
-    if (trimmedName.length < 2) {
+    const validated = validateIdentityName(trimmedName);
+
+    if (!trimmedName) {
       setError(t.auth.nameRequired);
       return;
     }
@@ -38,46 +110,33 @@ export function AuthView({
       setError(t.auth.passwordTooShort);
       return;
     }
+    if (backendMode === 'supabase' && !trimmedName.includes('@') && !validated.ok) {
+      setError(validated.message);
+      return;
+    }
 
     setLoading(true);
 
     try {
       if (backendMode === 'supabase') {
-        const sb = getSupabaseBrowserClient();
-        if (!sb) {
-          throw new Error(t.auth.authUnavailable);
-        }
-
-        // Name + password authenticate against the Aurora identity endpoint, which maps
-        // the name to its internal account address and returns a Supabase session.
-        const session = await apiFetch<{
-          access_token: string;
-          refresh_token: string;
-        }>('/api/auth/session', {
-          method: 'POST',
-          body: JSON.stringify({ action: mode, name: trimmedName, password, locale }),
-        });
-
-        const { error: sessionError } = await sb.auth.setSession({
-          access_token: session.access_token,
-          refresh_token: session.refresh_token,
-        });
-        if (sessionError) throw new Error(sessionError.message);
-
+        await runSupabaseAuth(trimmedName);
         onAuthenticated();
         return;
       }
 
-      // Offline / Firewalled Dev Container Fallback
-      const res = await apiFetch<{ token: string }>('/api/auth/local', {
-        method: 'POST',
-        body: JSON.stringify({ action: mode, name: trimmedName, password }),
-      });
+      // Offline / firewalled dev container fallback
+      const res = await withTimeout(
+        apiFetch<{ token: string }>('/api/auth/local', {
+          method: 'POST',
+          body: JSON.stringify({ action: mode, name: trimmedName, password }),
+        }),
+        AUTH_TIMEOUT_MS,
+        t.auth.networkError,
+      );
       setLocalAuthToken(res.token);
       onAuthenticated();
     } catch (err) {
       setError(err instanceof Error ? err.message : t.auth.authFailed);
-    } finally {
       setLoading(false);
     }
   };
@@ -85,7 +144,7 @@ export function AuthView({
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-canvas text-fg">
       {/* Left / Start Architectural Panel */}
-      <div className="hidden lg:flex lg:w-[46%] flex-col justify-between border-e border-border bg-sidebar p-12">
+      <div className="hidden lg:flex lg:w-[46%] flex-col justify-between border-x-0 border-e border-border bg-sidebar p-12">
         <div className="flex items-center gap-3">
           <AuroraMark size={34} />
           <div>

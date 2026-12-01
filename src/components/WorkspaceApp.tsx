@@ -48,11 +48,12 @@ interface MeResponse {
 }
 
 export function WorkspaceApp() {
-  const { locale, setLocale } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const { setTheme } = useTheme();
   const { notify } = useToast();
 
   const [booting, setBooting] = useState(true);
+  const [bootError, setBootError] = useState<string | null>(null);
   const [authenticated, setAuthenticated] = useState(false);
   const [backendMode, setBackendMode] = useState<'supabase' | 'local_sandbox'>('supabase');
 
@@ -168,11 +169,15 @@ export function WorkspaceApp() {
   );
 
   const bootstrapSession = useCallback(async () => {
+    setBootError(null);
     try {
-      const health = await fetch('/api/health').then((r) => r.json());
-      if (health?.backendMode) {
-        setBackendMode(health.backendMode);
-      }
+      // Health is best-effort: never let it block the session bootstrap.
+      await fetch('/api/health')
+        .then((r) => r.json())
+        .then((health) => {
+          if (health?.backendMode) setBackendMode(health.backendMode);
+        })
+        .catch(() => undefined);
 
       const data = await apiFetch<MeResponse>('/api/me');
       setProfile(data.profile);
@@ -194,15 +199,21 @@ export function WorkspaceApp() {
       }
       setAuthenticated(true);
     } catch (err) {
-      if (err instanceof ApiClientError && err.status === 401) {
-        setAuthenticated(false);
+      setAuthenticated(false);
+      // Surface the real reason instead of silently bouncing back to the login form.
+      if (err instanceof ApiClientError) {
+        setBootError(
+          err.status === 401
+            ? t.auth.sessionNotAccepted
+            : err.message || t.auth.bootFailed,
+        );
       } else {
-        setAuthenticated(false);
+        setBootError(err instanceof Error ? err.message : t.auth.bootFailed);
       }
     } finally {
       setBooting(false);
     }
-  }, [loadWorkspaceConversations, setLocale, setTheme]);
+  }, [loadWorkspaceConversations, setLocale, setTheme, t.auth.bootFailed, t.auth.sessionNotAccepted]);
 
   useEffect(() => {
     bootstrapSession();
@@ -540,6 +551,40 @@ export function WorkspaceApp() {
         <div className="flex flex-col items-center gap-3">
           <div className="h-6 w-6 rounded-full border-2 border-border-strong border-t-fg animate-spin" />
           <span className="text-xs text-fg-muted">Initializing Aurora Workspace…</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (bootError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-6 text-fg">
+        <div className="w-full max-w-sm space-y-4 rounded-xl border border-border bg-surface p-6">
+          <div className="space-y-1.5 text-center">
+            <h1 className="text-sm font-semibold tracking-tight">{t.auth.bootFailed}</h1>
+            <p className="text-xs leading-relaxed text-fg-secondary">{bootError}</p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setBooting(true);
+                void bootstrapSession();
+              }}
+              className="flex-1 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-fg transition-opacity hover:opacity-90"
+            >
+              {t.auth.retry}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void handleSignOut();
+              }}
+              className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-fg-secondary transition-colors hover:bg-elevated hover:text-fg"
+            >
+              {t.nav.signOut}
+            </button>
+          </div>
         </div>
       </div>
     );
