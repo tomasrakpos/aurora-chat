@@ -26,12 +26,21 @@ export function AuthShell({ mode }: { mode: 'login' | 'signup' }) {
     const supabase = createClient();
     try {
       if (mode === 'signup') {
-        const { error: signUpError } = await supabase.auth.signUp({
+        const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: { data: { full_name: fullName.trim() || undefined, locale } }
         });
         if (signUpError) throw signUpError;
+        if (!data.session) {
+          // Email-confirmation projects: only sign in after confirmation. Otherwise
+          // establish the session explicitly so the redirect below works.
+          const { error: signInError } = await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password
+          });
+          if (signInError) throw signInError;
+        }
         router.push(next);
         router.refresh();
       } else {
