@@ -21,7 +21,7 @@ export async function requireUser() {
 
 export function handleRouteError(err: unknown) {
   if (err instanceof ZodError) {
-    const first = err.errors[0];
+    const first = err.issues[0];
     return jsonError(`${first?.path.join('.') ?? 'input'}: ${first?.message ?? 'Invalid input'}`, 422);
   }
   console.error('route error:', err);

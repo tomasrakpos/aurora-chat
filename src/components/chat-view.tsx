@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Sparkles, Copy, Check, Pencil, RotateCcw, Bot, Pin, X, Wand2, ChevronRight
+  Sparkles, Copy, Check, Pencil, RotateCcw, Bot, X, Wand2, ChevronRight
 } from 'lucide-react';
 import type { Suggestion } from '@/lib/suggestions';
 import { useWorkspace } from '@/components/workspace-context';

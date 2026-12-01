@@ -46,7 +46,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     body = bodySchema.parse(await request.json());
   } catch (err: any) {
-    const first = err?.errors?.[0];
+    const first = err?.issues?.[0];
     return jsonError(first ? `${first.path.join('.')}: ${first.message}` : 'Invalid request body', 422);
   }
 
