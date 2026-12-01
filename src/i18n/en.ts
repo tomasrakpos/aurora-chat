@@ -7,6 +7,13 @@ export const en = {
   auth: {
     signInTitle: 'Sign in to Aurora',
     signUpTitle: 'Create your workspace account',
+    nameLabel: 'Name',
+    namePlaceholder: 'Aria Rad',
+    nameHint: 'Sign in with the name and password that identify this workspace.',
+    nameRequired: 'Enter your name (at least 2 characters).',
+    passwordTooShort: 'Password must be at least 6 characters.',
+    authUnavailable: 'Authentication is unavailable in this browser session. Reload the page and try again.',
+    authFailed: 'Authentication failed.',
     emailLabel: 'Work Email',
     emailPlaceholder: 'name@company.com',
     passwordLabel: 'Password',

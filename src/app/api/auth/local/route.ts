@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { AppError, handleApiError } from '@/server/errors/app-error';
 import { LOCAL_SESSION_COOKIE } from '@/server/auth/guard';
+import { identityEmail, normalizeIdentityName, validateIdentityName } from '@/server/auth/identity';
+import { enforceRateLimit } from '@/server/security/rate-limit';
 import {
   hashPassword,
   isSupabaseReachableFromServer,
@@ -12,7 +14,10 @@ import {
 
 const localAuthSchema = z.object({
   action: z.enum(['signin', 'signup', 'signout']),
-  email: z.string().email().optional(),
+  /** Primary field: the human name shown in the login form. */
+  name: z.string().trim().min(1).max(80).optional(),
+  /** Legacy/email identifiers remain accepted for pre-existing sandbox accounts. */
+  email: z.string().trim().max(200).optional(),
   password: z.string().min(6).max(128).optional(),
   username: z.string().trim().min(2).max(50).optional(),
   fullName: z.string().trim().max(100).optional(),
@@ -21,6 +26,7 @@ const localAuthSchema = z.object({
 /**
  * Local encrypted session endpoint strictly for offline/firewalled dev sandboxes & automated tests.
  * Disabled in production where Supabase Auth handles all sessions directly.
+ * Accepts the same name + password contract as the production session endpoint.
  */
 export async function POST(request: Request) {
   try {
@@ -41,18 +47,34 @@ export async function POST(request: Request) {
       return res;
     }
 
-    if (!body.email || !body.password) {
-      throw new AppError('VALIDATION_ERROR', 'Email and password are required.', 400);
+    enforceRateLimit(
+      `auth:${request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'}`,
+      'auth',
+    );
+
+    const typedName = (body.name || body.email || body.username || '').trim();
+    if (!body.password) {
+      throw new AppError('VALIDATION_ERROR', 'Name and password are required.', 400);
     }
 
-    const email = body.email.toLowerCase().trim();
+    // Literal emails keep addressing legacy sandbox accounts created before the name-based form.
+    const literalEmail = typedName.includes('@') ? typedName.toLowerCase() : null;
+    const validated = literalEmail ? null : validateIdentityName(typedName);
+    if (validated && !validated.ok) {
+      throw new AppError('VALIDATION_ERROR', validated.message, 400);
+    }
+
+    const displayName = literalEmail
+      ? (body.username || body.fullName || literalEmail.split('@')[0] || 'User')
+      : normalizeIdentityName((validated as { name: string }).name);
+    const email = literalEmail ?? identityEmail(displayName);
     const db = readLocalDb();
 
     let user = db.users.find((u) => u.email === email);
 
     if (body.action === 'signup') {
       if (user) {
-        throw new AppError('CONFLICT', 'An account with this email already exists.', 409);
+        throw new AppError('CONFLICT', 'This name is already taken. Try signing in instead.', 409);
       }
       const { hash, salt } = hashPassword(body.password);
       const now = new Date().toISOString();
@@ -68,8 +90,8 @@ export async function POST(request: Request) {
       db.profiles.push({
         id: user.id,
         email,
-        username: body.username || email.split('@')[0] || 'user',
-        full_name: body.fullName || body.username || email.split('@')[0] || 'User',
+        username: displayName,
+        full_name: body.fullName || displayName,
         avatar_url: null,
         locale: 'en',
         created_at: now,
@@ -77,11 +99,11 @@ export async function POST(request: Request) {
       });
     } else {
       if (!user) {
-        throw new AppError('UNAUTHORIZED', 'Invalid email or password.', 401);
+        throw new AppError('UNAUTHORIZED', 'Name or password is incorrect.', 401);
       }
       const { hash } = hashPassword(body.password, user.salt);
       if (hash !== user.password_hash) {
-        throw new AppError('UNAUTHORIZED', 'Invalid email or password.', 401);
+        throw new AppError('UNAUTHORIZED', 'Name or password is incorrect.', 401);
       }
     }
 

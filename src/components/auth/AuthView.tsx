@@ -8,6 +8,8 @@ import { useTheme } from '@/components/ui/ThemeProvider';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { apiFetch, setLocalAuthToken } from '@/lib/api-client';
 
+const MIN_PASSWORD_LENGTH = 6;
+
 export function AuthView({
   backendMode,
   onAuthenticated,
@@ -18,73 +20,63 @@ export function AuthView({
   const { t, locale, setLocale } = useI18n();
   const { resolvedTheme, setTheme } = useTheme();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [password, setPassword] = useState('');
-  const [username, setUsername] = useState('');
-  const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    const trimmedName = name.trim();
+    if (trimmedName.length < 2) {
+      setError(t.auth.nameRequired);
+      return;
+    }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(t.auth.passwordTooShort);
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const sb = getSupabaseBrowserClient();
-
-      if (backendMode === 'supabase' && sb) {
-        if (mode === 'signup') {
-          const { data, error: signUpErr } = await sb.auth.signUp({
-            email: email.trim(),
-            password,
-            options: {
-              data: {
-                username: username.trim() || email.split('@')[0],
-                full_name: fullName.trim() || username.trim() || email.split('@')[0],
-                locale,
-              },
-            },
-          });
-          if (signUpErr) throw new Error(signUpErr.message);
-          if (data.session) {
-            onAuthenticated();
-            return;
-          }
-          // Auto sign-in if email confirmation is off
-          const { error: signInErr } = await sb.auth.signInWithPassword({
-            email: email.trim(),
-            password,
-          });
-          if (signInErr) throw new Error(signInErr.message);
-          onAuthenticated();
-          return;
-        } else {
-          const { error: signInErr } = await sb.auth.signInWithPassword({
-            email: email.trim(),
-            password,
-          });
-          if (signInErr) throw new Error(signInErr.message);
-          onAuthenticated();
-          return;
+      if (backendMode === 'supabase') {
+        const sb = getSupabaseBrowserClient();
+        if (!sb) {
+          throw new Error(t.auth.authUnavailable);
         }
+
+        // Name + password authenticate against the Aurora identity endpoint, which maps
+        // the name to its internal account address and returns a Supabase session.
+        const session = await apiFetch<{
+          access_token: string;
+          refresh_token: string;
+        }>('/api/auth/session', {
+          method: 'POST',
+          body: JSON.stringify({ action: mode, name: trimmedName, password, locale }),
+        });
+
+        const { error: sessionError } = await sb.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
+        if (sessionError) throw new Error(sessionError.message);
+
+        onAuthenticated();
+        return;
       }
 
       // Offline / Firewalled Dev Container Fallback
       const res = await apiFetch<{ token: string }>('/api/auth/local', {
         method: 'POST',
-        body: JSON.stringify({
-          action: mode,
-          email: email.trim(),
-          password,
-          username: username.trim() || undefined,
-          fullName: fullName.trim() || undefined,
-        }),
+        body: JSON.stringify({ action: mode, name: trimmedName, password }),
       });
       setLocalAuthToken(res.token);
       onAuthenticated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed.');
+      setError(err instanceof Error ? err.message : t.auth.authFailed);
     } finally {
       setLoading(false);
     }
@@ -200,69 +192,43 @@ export function AuthView({
             <h2 className="text-xl font-semibold tracking-tight text-fg">
               {mode === 'signin' ? t.auth.signInTitle : t.auth.signUpTitle}
             </h2>
-            <p className="mt-1.5 text-xs text-fg-secondary">{t.app.subtitle}</p>
+            <p className="mt-1.5 text-xs text-fg-secondary">{t.auth.nameHint}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === 'signup' && (
-              <>
-                <div>
-                  <label className="block text-xs font-medium text-fg-secondary mb-1.5">
-                    {t.auth.usernameLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder={t.auth.usernamePlaceholder}
-                    required
-                    minLength={2}
-                    dir="ltr"
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-border-strong focus:outline-none transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-fg-secondary mb-1.5">
-                    {t.auth.fullNameLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder={t.auth.fullNamePlaceholder}
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-border-strong focus:outline-none transition-colors"
-                  />
-                </div>
-              </>
-            )}
-
             <div>
-              <label className="block text-xs font-medium text-fg-secondary mb-1.5">
-                {t.auth.emailLabel}
+              <label htmlFor="aurora-auth-name" className="block text-xs font-medium text-fg-secondary mb-1.5">
+                {t.auth.nameLabel}
               </label>
               <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t.auth.emailPlaceholder}
+                id="aurora-auth-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t.auth.namePlaceholder}
                 required
-                autoComplete="email"
-                dir="ltr"
+                minLength={2}
+                maxLength={40}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                dir="auto"
                 className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-border-strong focus:outline-none transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-fg-secondary mb-1.5">
+              <label htmlFor="aurora-auth-password" className="block text-xs font-medium text-fg-secondary mb-1.5">
                 {t.auth.passwordLabel}
               </label>
               <input
+                id="aurora-auth-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t.auth.passwordPlaceholder}
                 required
-                minLength={6}
+                minLength={MIN_PASSWORD_LENGTH}
                 autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                 dir="ltr"
                 className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-border-strong focus:outline-none transition-colors"

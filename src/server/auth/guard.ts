@@ -48,8 +48,9 @@ export async function requireAuth(request?: Request): Promise<AuthenticatedConte
     };
   }
 
-  // Non-production offline/firewalled sandbox or test environment
-  if (process.env.NODE_ENV === 'production') {
+  // Offline/firewalled sandbox (Arena preview, local `next start`) or test environment.
+  // Deployed Vercel builds are strict: no local session fallback is ever accepted there.
+  if (process.env.VERCEL) {
     throw new AppError('INTERNAL_ERROR', 'Database authentication service unavailable.', 503);
   }
 

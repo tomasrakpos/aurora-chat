@@ -37,6 +37,23 @@ Aurora is a production-grade, multi-provider enterprise AI Agent Workspace built
 
 ---
 
+## Authentication: name + password only
+
+The sign-in form collects exactly two fields — **a name** and **a password**. There is no email field.
+
+- `POST /api/auth/session` (`src/app/api/auth/session/route.ts`) validates the name, maps it to a deterministic internal
+  account address (`src/server/auth/identity.ts`), and returns Supabase session tokens that the browser adopts with
+  `supabase.auth.setSession`. Signup provisions the Auth user with the service role and the `handle_new_user` trigger
+  creates the profile, personal workspace, membership and settings in one transaction.
+- Names are normalized (NFKC, collapsed whitespace, Persian `ي/ی` and `ك/ک` unified) before hashing, so `"آریا  راد"`,
+  `"آریا راد"` and `"آریا راد "` are the same account, and identity matching is case-insensitive.
+- The derived address is `u<32 hex chars>@id.aurora-workspace.app` — a one-way SHA-256 of the normalized name, so nothing
+  personal is stored in the mailbox namespace and no name→email table exists. Literal email addresses typed into the name
+  field still work, which keeps accounts created with the previous email form usable.
+- Auth attempts are rate limited (12/minute per IP) and failures return a generic "Name or password is incorrect."
+
+---
+
 ## Environment Variables
 
 Copy `.env.example` to `.env.local`:

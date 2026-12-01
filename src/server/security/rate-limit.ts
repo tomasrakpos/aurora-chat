@@ -17,6 +17,7 @@ export const RATE_LIMIT_RULES: Record<string, RateLimitRule> = {
   agent_exec: { windowMs: 60_000, maxRequests: 25 },
   upload: { windowMs: 60_000, maxRequests: 30 },
   mutation: { windowMs: 60_000, maxRequests: 90 },
+  auth: { windowMs: 60_000, maxRequests: 12 },
 };
 
 export function enforceRateLimit(actorId: string, scope: keyof typeof RATE_LIMIT_RULES): void {

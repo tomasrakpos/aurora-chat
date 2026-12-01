@@ -9,6 +9,13 @@ export const fa: Dictionary = {
   auth: {
     signInTitle: 'ورود به محیط کار آرورا',
     signUpTitle: 'ساخت حساب کاربری سازمانی',
+    nameLabel: 'نام',
+    namePlaceholder: 'آریا راد',
+    nameHint: 'با نام و رمز عبوری که این فضای کاری را مشخص می‌کند وارد شوید.',
+    nameRequired: 'نام خود را وارد کنید (حداقل ۲ کاراکتر).',
+    passwordTooShort: 'رمز عبور باید حداقل ۶ کاراکتر باشد.',
+    authUnavailable: 'احراز هویت در این نشست مرورگر در دسترس نیست. صفحه را دوباره بارگذاری کنید.',
+    authFailed: 'احراز هویت انجام نشد.',
     emailLabel: 'ایمیل کاری',
     emailPlaceholder: 'name@company.com',
     passwordLabel: 'رمز عبور',
