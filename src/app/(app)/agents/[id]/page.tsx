@@ -63,7 +63,7 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
   const { id: agentId } = use(params);
 
   const [agent, setAgent] = useState<AgentFull | null>(null);
-  const [providers, setProviders] = useState<Array<{ id: string; name: string; default_model: string | null; is_enabled: boolean; models: Array<{ model_id: string }> }>>([]);
+  const [providers, setProviders] = useState<Array<{ id: string; name: string; default_model: string | null; is_enabled: boolean; models: Array<{ model_id: string; is_enabled?: boolean }> }>>([]);
   const [executions, setExecutions] = useState<ExecSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -117,7 +117,7 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
   }, [liveEvents]);
 
   const selectedProvider = providers.find((p) => p.id === form?.provider_id);
-  const modelOptions = useMemo(() => selectedProvider?.models?.map((m) => m.model_id) ?? [], [selectedProvider]);
+  const modelOptions = useMemo(() => selectedProvider?.models?.filter((m) => m.is_enabled !== false).map((m) => m.model_id) ?? [], [selectedProvider]);
 
   /* ---------- save ---------- */
   async function save() {

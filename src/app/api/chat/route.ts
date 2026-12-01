@@ -132,6 +132,22 @@ export async function POST(request: Request) {
     return jsonError(`Provider "${provider.name}" has no default model. Choose a model in the composer or set one in Providers.`, 400, { code: 'NO_MODEL' });
   }
 
+  // Server-side enforcement: a model the user has disabled (e.g. a paid model
+  // left at the default) must not be reachable through the API either.
+  const { data: modelRow } = await supabase
+    .from('models')
+    .select('is_enabled')
+    .eq('provider_id', provider.id)
+    .eq('model_id', model)
+    .maybeSingle();
+  if (modelRow && !modelRow.is_enabled) {
+    return jsonError(
+      `Model "${model}" is disabled. Enable it in Providers — paid models are disabled by default.`,
+      400,
+      { code: 'MODEL_DISABLED' }
+    );
+  }
+
   // ---- Agent personality, if the conversation is bound to one ----
   let systemPrompt = BASE_SYSTEM;
   const agentId = conversation.agent_id as string | null;

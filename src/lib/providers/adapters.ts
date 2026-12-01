@@ -157,24 +157,87 @@ export function buildModelsRequest(provider: ResolvedProvider, apiKey: string | 
   };
 }
 
+export interface DiscoveredModel {
+  id: string;
+  isFree: boolean;
+  /** Raw pricing strings exactly as the provider reports them (e.g. OpenRouter), if present. */
+  pricing: { prompt: string; completion: string } | null;
+  /** Where the free/paid verdict came from — useful for tooltips and debugging. */
+  source: 'pricing' | 'heuristic' | 'local';
+}
+
+/** Heuristic: ids carrying an explicit "free" segment (OpenRouter ":free" variants, "-free", "/free" …). */
+export function classifyModelIdAsFree(modelId: string): boolean {
+  return /(^|[^a-z0-9])free($|[^a-z0-9])/i.test(modelId);
+}
+
+/** True only when the provider reports BOTH prompt and completion prices as exactly zero. */
+function pricingSaysFree(pricing: unknown): boolean {
+  const p = pricing as Record<string, unknown> | null | undefined;
+  if (!p || typeof p !== 'object') return false;
+  const toNum = (v: unknown): number | null => {
+    if (v === null || v === undefined) return null;
+    const n = Number.parseFloat(String(v));
+    return Number.isFinite(n) ? n : null;
+  };
+  const prompt = toNum(p.prompt);
+  const completion = toNum(p.completion);
+  if (prompt === null || completion === null) return false;
+  return prompt === 0 && completion === 0;
+}
+
+const toPricingStrings = (pricing: unknown): { prompt: string; completion: string } | null => {
+  const p = pricing as Record<string, unknown> | null | undefined;
+  if (!p || typeof p !== 'object') return null;
+  if (p.prompt === undefined && p.completion === undefined) return null;
+  return { prompt: String(p.prompt ?? ''), completion: String(p.completion ?? '') };
+};
+
+/**
+ * Normalize a discovery response into classified models.
+ * Verdict order: explicit provider pricing (authoritative) → provider type
+ * (self-hosted Ollama is genuinely $0) → id heuristics ("…:free") → paid.
+ * Unknown stays paid: we never claim a model is free without evidence.
+ */
+export function parseDiscoveredModels(
+  family: 'openai' | 'anthropic' | 'gemini',
+  json: unknown,
+  providerType?: string
+): DiscoveredModel[] {
+  const obj = json as Record<string, unknown> | null;
+  const entries: Array<{ id?: string; pricing?: unknown }> =
+    family === 'gemini'
+      ? ((obj?.models as Array<{ name?: string }>) ?? []).map((m) => ({ id: m.name?.replace(/^models\//, '') }))
+      : ((obj?.data as Array<{ id?: string; pricing?: unknown }>) ?? []);
+
+  const out: DiscoveredModel[] = [];
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    const id = entry.id?.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+
+    const pricing = toPricingStrings(entry.pricing);
+    let isFree: boolean;
+    let source: DiscoveredModel['source'];
+    if (pricing) {
+      isFree = pricingSaysFree(pricing);
+      source = 'pricing';
+    } else if (providerType === 'ollama') {
+      isFree = true;
+      source = 'local';
+    } else {
+      isFree = classifyModelIdAsFree(id);
+      source = 'heuristic';
+    }
+    out.push({ id, isFree, pricing, source });
+  }
+  return out;
+}
+
 /** Normalize the model-list response of each family into a list of model ids. */
 export function parseModelsResponse(family: 'openai' | 'anthropic' | 'gemini', json: unknown): string[] {
-  const ids: string[] = [];
-  const obj = json as Record<string, unknown>;
-
-  if (family === 'gemini') {
-    const models = (obj.models as Array<{ name?: string }>) ?? [];
-    for (const m of models) {
-      if (m.name) ids.push(m.name.replace(/^models\//, ''));
-    }
-    return ids;
-  }
-  // openai & anthropic both use { data: [{ id }] }
-  const data = (obj.data as Array<{ id?: string }>) ?? [];
-  for (const m of data) {
-    if (m.id) ids.push(m.id);
-  }
-  return ids;
+  return parseDiscoveredModels(family, json).map((m) => m.id);
 }
 
 export interface ParsedCompletion {

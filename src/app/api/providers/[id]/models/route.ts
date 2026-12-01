@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { jsonError, requireUser, handleRouteError } from '@/lib/api';
 import { rateLimit } from '@/lib/rate-limit';
 import { loadCredential } from '@/lib/credentials';
-import { buildModelsRequest, parseHttpError, parseModelsResponse } from '@/lib/providers/adapters';
+import { buildModelsRequest, parseDiscoveredModels, parseHttpError } from '@/lib/providers/adapters';
 import { providerMeta } from '@/lib/providers/registry';
 
 export const dynamic = 'force-dynamic';
@@ -48,7 +48,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       const { data, error } = await supabase
         .from('models')
         .upsert(
-          { provider_id: id, model_id: body.model_id, name: body.name ?? body.model_id, is_custom: true },
+          { provider_id: id, model_id: body.model_id, name: body.name ?? body.model_id, is_custom: true, is_enabled: true },
           { onConflict: 'provider_id,model_id' }
         )
         .select()
@@ -83,22 +83,44 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       throw new Error(parseHttpError(res.status, text));
     }
     const json = await res.json().catch(() => null);
-    const ids = parseModelsResponse(meta.family, json);
-    if (ids.length === 0) return jsonError('Provider returned an empty model list', 502);
+    const discovered = parseDiscoveredModels(meta.family, json, provider.type);
+    if (discovered.length === 0) return jsonError('Provider returned an empty model list', 502);
 
-    const rows = ids.slice(0, 300).map((modelId) => ({
-      provider_id: id,
-      model_id: modelId,
-      name: modelId,
-      is_custom: false
-    }));
+    const slice = discovered.slice(0, 300);
+
+    // Preserve the user's manual enable/disable choices for already-known
+    // models; only brand-new models get the "paid starts disabled" default.
+    const { data: existingRows } = await supabase
+      .from('models')
+      .select('model_id, is_enabled, capabilities')
+      .eq('provider_id', id);
+    const existingByModelId = new Map((existingRows ?? []).map((r) => [r.model_id as string, r]));
+
+    const rows = slice.map((d) => {
+      const existing = existingByModelId.get(d.id);
+      const priorCaps = (existing?.capabilities ?? {}) as Record<string, unknown>;
+      return {
+        provider_id: id,
+        model_id: d.id,
+        name: d.id,
+        is_custom: false,
+        is_free: d.isFree,
+        is_enabled: existing ? (existing.is_enabled as boolean) : d.isFree,
+        capabilities: {
+          ...priorCaps,
+          ...(d.pricing ? { pricing: d.pricing, pricing_source: d.source } : { pricing_source: d.source }),
+          free_detection: d.source
+        }
+      };
+    });
     const { error: upsertError } = await supabase
       .from('models')
-      .upsert(rows, { onConflict: 'provider_id,model_id', ignoreDuplicates: true });
+      .upsert(rows, { onConflict: 'provider_id,model_id' });
     if (upsertError) throw upsertError;
 
+    const freeCount = slice.filter((d) => d.isFree).length;
     const { data: models } = await supabase.from('models').select('*').eq('provider_id', id).order('model_id');
-    return NextResponse.json({ discovered: ids.length, models: models ?? [] });
+    return NextResponse.json({ discovered: slice.length, free: freeCount, models: models ?? [] });
   } catch (err) {
     return jsonError(`Discovery failed: ${(err as Error).message}`, 502);
   }

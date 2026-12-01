@@ -323,7 +323,7 @@ export function ChatView({ conversationId }: { conversationId?: string }) {
   const disabledReason = !hasAnyProvider
     ? (locale === 'fa' ? 'برای شروع، یک ارائه‌دهنده هوش مصنوعی متصل کنید.' : 'Connect an AI provider to start chatting.')
     : providers.every((p) => p.models.length === 0)
-      ? (locale === 'fa' ? 'هیچ مدلی همگام‌سازی نشده — در صفحه ارائه‌دهندگان مدل‌ها را کشف کنید.' : 'No models synced yet — open Providers and choose Discover models.')
+      ? (locale === 'fa' ? 'هیچ مدل فعالی نیست — در صفحه ارائه‌دهندگان، مدل‌های رایگان را فعال کنید.' : 'No enabled models — open Providers and enable a free model.')
       : null;
 
   const greeting = useMemo(() => {

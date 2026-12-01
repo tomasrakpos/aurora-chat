@@ -15,7 +15,7 @@ export async function GET() {
   const enabled = (providers ?? []).filter((p) => p.is_enabled);
   const ids = enabled.map((p) => p.id);
   const { data: models } = ids.length
-    ? await supabase.from('models').select('id, provider_id, model_id, name, is_custom, context_window').in('provider_id', ids)
+    ? await supabase.from('models').select('id, provider_id, model_id, name, is_custom, is_free, context_window').in('provider_id', ids).eq('is_enabled', true).order('is_free', { ascending: false }).order('model_id')
     : { data: [] };
 
   const byProvider = new Map<string, any[]>();

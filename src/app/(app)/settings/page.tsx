@@ -11,7 +11,7 @@ interface ProviderOption {
   name: string;
   is_enabled: boolean;
   default_model: string | null;
-  models: Array<{ model_id: string }>;
+  models: Array<{ model_id: string; is_enabled?: boolean }>;
 }
 
 export default function SettingsPage() {
@@ -91,7 +91,7 @@ export default function SettingsPage() {
   }
 
   const selectedProvider = providers.find((p) => p.id === defaultProviderId);
-  const modelOptions = selectedProvider?.models?.map((m) => m.model_id) ?? [];
+  const modelOptions = selectedProvider?.models?.filter((m) => m.is_enabled !== false).map((m) => m.model_id) ?? [];
   const inputClass = 'mt-1.5 w-full rounded-xl border border-ink-border bg-ink-surface px-3.5 py-2.5 text-sm outline-none focus:border-ink-muted placeholder:text-ink-muted';
   const labelClass = 'text-[11px] font-medium text-ink-secondary';
 

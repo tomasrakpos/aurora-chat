@@ -5,7 +5,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { validateBaseUrl } from '@/lib/ssrf';
 import { providerMeta } from '@/lib/providers/registry';
 import { storeCredential, writeAuditLog } from '@/lib/credentials';
-import { sanitizeCustomHeaders } from '@/lib/providers/adapters';
+import { sanitizeCustomHeaders, classifyModelIdAsFree } from '@/lib/providers/adapters';
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -41,7 +41,7 @@ export async function GET() {
   const credSet = new Set((credRows ?? []).map((r: any) => r.provider_id));
 
   const { data: models } = ids.length
-    ? await supabase.from('models').select('id, provider_id, model_id, name, is_custom').in('provider_id', ids)
+    ? await supabase.from('models').select('id, provider_id, model_id, name, is_custom, is_free, is_enabled').in('provider_id', ids)
     : { data: [] };
   const modelsByProvider = new Map<string, any[]>();
   for (const m of models ?? []) {
@@ -103,9 +103,15 @@ export async function POST(request: Request) {
     }
 
     // Seed curated default models + any custom models the user typed.
+    // Seeded defaults are classified like discovered models: genuinely-free
+    // ones start enabled, paid ones start disabled. Manual custom models are
+    // enabled (the user explicitly asked for them).
     const seeds = [
-      ...meta.defaultModels.map((m) => ({ model_id: m, name: m, is_custom: false })),
-      ...(body.custom_models ?? []).map((m) => ({ model_id: m, name: m, is_custom: true }))
+      ...meta.defaultModels.map((m) => {
+        const isFree = classifyModelIdAsFree(m) || body.type === 'ollama';
+        return { model_id: m, name: m, is_custom: false, is_free: isFree, is_enabled: isFree };
+      }),
+      ...(body.custom_models ?? []).map((m) => ({ model_id: m, name: m, is_custom: true, is_free: false, is_enabled: true }))
     ];
     if (seeds.length) {
       await supabase.from('models').upsert(

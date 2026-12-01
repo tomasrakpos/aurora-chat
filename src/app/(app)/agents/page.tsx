@@ -170,7 +170,7 @@ function CreateAgentModal({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   const selectedProvider = providers.find((p) => p.id === form.provider_id);
-  const modelOptions = selectedProvider?.models?.map((m) => m.model_id) ?? [];
+  const modelOptions = selectedProvider?.models?.filter((m: any) => m.is_enabled !== false).map((m) => m.model_id) ?? [];
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

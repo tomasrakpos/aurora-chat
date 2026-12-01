@@ -42,7 +42,21 @@ body {
   color: rgb(var(--text));
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
+
+/* App-like taps: no double-tap zoom delay, subtle press feedback.
+   No transition on `button` here on purpose — Tailwind's transition-*
+   utilities own that, and overriding transition-property would kill them. */
+button, [role="switch"], a { touch-action: manipulation; }
+button:not(:disabled):active { transform: scale(0.985); }
+
+/* Smooth focus-ring transitions on form fields */
+input, select, textarea { transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+
+/* Long model lists: skip rendering off-screen rows (large win with 300+ rows) */
+.model-row { content-visibility: auto; contain-intrinsic-size: auto 34px; }
 
 ::selection { background: rgb(var(--text) / 0.16); }
 

@@ -10,7 +10,7 @@ export interface ProviderChoice {
   type: string;
   status: 'unknown' | 'operational' | 'error' | 'testing';
   default_model: string | null;
-  models: Array<{ id: string; model_id: string; name: string | null; is_custom: boolean }>;
+  models: Array<{ id: string; model_id: string; name: string | null; is_custom: boolean; is_free?: boolean }>;
 }
 
 export interface ModelSelection {
@@ -95,7 +95,7 @@ export function ModelSelector({
                 <span className="text-[11px] font-semibold text-ink-secondary uppercase tracking-wide truncate">{p.name}</span>
               </div>
               {p.models.length === 0 && (
-                <div className="px-3 pb-2 text-[11px] text-ink-muted">No models synced — open Providers → Discover models, or type a custom model there.</div>
+                <div className="px-3 pb-2 text-[11px] text-ink-muted">No enabled models — open Providers, expand the provider and enable a free model (paid ones start disabled).</div>
               )}
               {p.models.map((m) => {
                 const selected = selection?.providerId === p.id && selection?.model === m.model_id;
@@ -108,7 +108,8 @@ export function ModelSelector({
                     className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${selected ? 'bg-ink-surface text-ink-text' : 'text-ink-secondary hover:text-ink-text hover:bg-ink-surface'}`}
                   >
                     <span className="flex-1 min-w-0 text-start font-mono text-[12.5px] truncate">{m.model_id}</span>
-                    {m.is_custom && <span className="text-[9px] uppercase tracking-wide text-ink-muted border border-ink-border rounded px-1 py-0.5">custom</span>}
+                    {m.is_free && <span className="shrink-0 text-[8px] font-semibold uppercase tracking-wide text-emerald-300 border border-emerald-400/25 bg-emerald-400/10 rounded px-1 py-0.5">free</span>}
+                    {m.is_custom && <span className="shrink-0 text-[9px] uppercase tracking-wide text-ink-muted border border-ink-border rounded px-1 py-0.5">custom</span>}
                     {selected && <Check className="h-4 w-4 shrink-0" strokeWidth={2} />}
                   </button>
                 );

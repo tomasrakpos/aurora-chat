@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildChatRequest,
+  classifyModelIdAsFree,
   parseCompletionJson,
+  parseDiscoveredModels,
   parseModelsResponse,
   parseStreamPayload,
   parseHttpError,
@@ -172,5 +174,57 @@ describe('provider adapters — response parsing', () => {
     expect(out['Content-Type']).toBeUndefined();
     expect(out['Bad Header!']).toBeUndefined();
     expect(out['X-Newline']).toBeUndefined();
+  });
+});
+
+describe('free/paid model classification', () => {
+  it('prices of exactly zero (both prompt and completion) mean free', () => {
+    const models = parseDiscoveredModels('openai', {
+      data: [
+        { id: 'meta-llama/llama-3.3-70b-instruct:free', pricing: { prompt: '0', completion: '0' } },
+        { id: 'openai/gpt-4o-mini', pricing: { prompt: '0.00000015', completion: '0.0000006' } },
+        { id: 'vendor/unknown-pricing', pricing: { prompt: '-1', completion: '-1' } }
+      ]
+    }, 'openrouter');
+    expect(models.map((m) => [m.id, m.isFree])).toEqual([
+      ['meta-llama/llama-3.3-70b-instruct:free', true],
+      ['openai/gpt-4o-mini', false],
+      ['vendor/unknown-pricing', false]
+    ]);
+    expect(models[0].source).toBe('pricing');
+  });
+
+  it('falls back to id heuristics when the provider reports no pricing', () => {
+    const models = parseDiscoveredModels('openai', {
+      data: [{ id: 'deepseek/deepseek-chat:free' }, { id: 'gpt-4o' }]
+    }, 'openai');
+    expect(models.map((m) => m.isFree)).toEqual([true, false]);
+    expect(classifyModelIdAsFree('foo:free')).toBe(true);
+    expect(classifyModelIdAsFree('foo-free')).toBe(true);
+    expect(classifyModelIdAsFree('free-foo')).toBe(true);
+    expect(classifyModelIdAsFree('freebsd-model')).toBe(false);
+    expect(classifyModelIdAsFree('gpt-4o')).toBe(false);
+  });
+
+  it('treats self-hosted Ollama models as genuinely free', () => {
+    const models = parseDiscoveredModels('openai', {
+      data: [{ id: 'llama3.2' }, { id: 'qwen2.5' }]
+    }, 'ollama');
+    expect(models.every((m) => m.isFree)).toBe(true);
+  });
+
+  it('dedupes ids and strips the gemini models/ prefix', () => {
+    const models = parseDiscoveredModels('gemini', {
+      models: [{ name: 'models/gemini-2.5-flash' }, { name: 'models/gemini-2.5-flash' }]
+    });
+    expect(models).toHaveLength(1);
+    expect(models[0].id).toBe('gemini-2.5-flash');
+  });
+
+  it('gemini responses without pricing stay paid unless id says otherwise', () => {
+    const models = parseDiscoveredModels('gemini', {
+      models: [{ name: 'models/gemini-2.5-pro' }, { name: 'models/gemini-2.5-flash-free' }]
+    });
+    expect(models.map((m) => m.isFree)).toEqual([false, true]);
   });
 });

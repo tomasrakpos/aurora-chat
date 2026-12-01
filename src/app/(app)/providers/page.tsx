@@ -13,6 +13,8 @@ interface ProviderModel {
   model_id: string;
   name: string | null;
   is_custom: boolean;
+  is_free: boolean;
+  is_enabled: boolean;
 }
 
 interface ProviderView {
@@ -46,6 +48,9 @@ export default function ProvidersPage() {
   const [testingId, setTestingId] = useState<string | null>(null);
   const [testResults, setTestResults] = useState<Record<string, { ok: boolean; latency_ms?: number; error?: string | null; models_found?: number | null }>>({});
   const [discoveringId, setDiscoveringId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [togglingModelId, setTogglingModelId] = useState<string | null>(null);
+  const [enablingFreeId, setEnablingFreeId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const res = await fetch('/api/providers');
@@ -76,13 +81,52 @@ export default function ProvidersPage() {
     }
   }, [refresh, toast]);
 
+  const toggleModel = useCallback(async (providerId: string, model: ProviderModel) => {
+    const next = !model.is_enabled;
+    setTogglingModelId(model.id);
+    // Optimistic flip; roll back on failure.
+    setProviders((prev) => prev.map((p) => (p.id === providerId
+      ? { ...p, models: p.models.map((m) => (m.id === model.id ? { ...m, is_enabled: next } : m)) }
+      : p)));
+    try {
+      const res = await fetch(`/api/models/${model.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_enabled: next })
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      toast('Failed to update the model', 'error');
+      setProviders((prev) => prev.map((p) => (p.id === providerId
+        ? { ...p, models: p.models.map((m) => (m.id === model.id ? { ...m, is_enabled: !next } : m)) }
+        : p)));
+    } finally {
+      setTogglingModelId(null);
+    }
+  }, [toast]);
+
+  const enableFreeModels = useCallback(async (providerId: string) => {
+    setEnablingFreeId(providerId);
+    try {
+      const res = await fetch(`/api/providers/${providerId}/models/enable-free`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error();
+      toast(data.enabled > 0 ? `Enabled ${data.enabled} free model${data.enabled === 1 ? '' : 's'}` : 'No disabled free models left', 'success');
+      await refresh();
+    } catch {
+      toast('Failed to enable free models', 'error');
+    } finally {
+      setEnablingFreeId(null);
+    }
+  }, [refresh, toast]);
+
   const discoverModels = useCallback(async (id: string) => {
     setDiscoveringId(id);
     try {
       const res = await fetch(`/api/providers/${id}/models`, { method: 'POST' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Discovery failed');
-      toast(`Synced ${data.discovered} models`, 'success');
+      toast(`Synced ${data.discovered} models — ${data.free ?? 0} free, ready to use`, 'success');
       refresh();
     } catch (err) {
       toast((err as Error).message, 'error');
@@ -207,11 +251,59 @@ export default function ProvidersPage() {
                     </p>
                   )}
 
-                  <div className="text-[11px] text-ink-secondary">
-                    <span className="text-ink-muted">Default model:</span> <span className="font-mono">{p.default_model ?? '—'}</span>
-                    <span className="mx-2 text-ink-border">|</span>
-                    <span className="text-ink-muted">Models:</span> {p.models.length}
+                  <div className="text-[11px] text-ink-secondary flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="min-w-0"><span className="text-ink-muted">Default model:</span> <span className="font-mono">{p.default_model ?? '—'}</span></span>
+                    <span className="text-ink-border">|</span>
+                    <button
+                      onClick={() => setExpandedId((cur) => (cur === p.id ? null : p.id))}
+                      aria-expanded={expandedId === p.id}
+                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 -my-1 text-ink-secondary hover:text-ink-text hover:bg-ink-elevated transition-colors"
+                    >
+                      <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${expandedId === p.id ? 'rotate-180' : ''}`} strokeWidth={1.75} />
+                      {p.models.filter((m) => m.is_enabled).length}/{p.models.length} models enabled
+                      {p.models.some((m) => m.is_free) && <span className="text-emerald-400/90">· {p.models.filter((m) => m.is_free).length} free</span>}
+                    </button>
                   </div>
+
+                  {expandedId === p.id && (
+                    <div className="rounded-xl border border-ink-border bg-ink-bg/40 overflow-hidden animate-fade-up">
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-ink-border">
+                        <p className="text-[10px] uppercase tracking-wider text-ink-muted">Models — free ones start enabled</p>
+                        {p.models.some((m) => m.is_free && !m.is_enabled) && (
+                          <button
+                            onClick={() => enableFreeModels(p.id)}
+                            disabled={enablingFreeId === p.id}
+                            className="flex items-center gap-1 text-[10px] font-medium rounded-md border border-emerald-400/25 bg-emerald-400/10 text-emerald-300 px-2 py-1 hover:bg-emerald-400/15 transition-colors disabled:opacity-60"
+                          >
+                            {enablingFreeId === p.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Zap className="h-3 w-3" strokeWidth={1.75} />}
+                            Enable free
+                          </button>
+                        )}
+                      </div>
+                      <ul className="max-h-64 overflow-y-auto overscroll-contain divide-y divide-ink-border/60">
+                        {p.models.length === 0 && <li className="px-3 py-4 text-[11px] text-ink-muted text-center">No models yet — press Discover models.</li>}
+                        {p.models.map((m) => (
+                          <li key={m.id} className="model-row flex items-center gap-2 px-3 py-1.5 hover:bg-ink-surface/60 transition-colors">
+                            <span className="flex-1 min-w-0 font-mono text-[11px] truncate" title={m.model_id}>{m.model_id}</span>
+                            {m.is_custom && <span className="shrink-0 text-[8px] uppercase tracking-wide text-ink-muted border border-ink-border rounded px-1 py-0.5">custom</span>}
+                            <span className={`shrink-0 text-[8px] font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 border ${m.is_free ? 'text-emerald-300 border-emerald-400/25 bg-emerald-400/10' : 'text-amber-300/90 border-amber-300/20 bg-amber-300/5'}`}>
+                              {m.is_free ? 'free' : 'paid'}
+                            </span>
+                            <button
+                              role="switch"
+                              aria-checked={m.is_enabled}
+                              aria-label={`${m.is_enabled ? 'Disable' : 'Enable'} ${m.model_id}`}
+                              disabled={togglingModelId === m.id}
+                              onClick={() => toggleModel(p.id, m)}
+                              className={`relative h-5 w-9 rounded-full transition-colors duration-200 shrink-0 disabled:opacity-60 ${m.is_enabled ? 'bg-emerald-500/80' : 'bg-ink-border'}`}
+                            >
+                              <span className={`absolute top-0.5 start-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ${m.is_enabled ? 'translate-x-4 rtl:-translate-x-4' : 'translate-x-0'}`} />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-2 mt-auto pt-1 border-t border-ink-border">
                     <button onClick={() => testConnection(p.id)} disabled={testingId === p.id} className="flex items-center gap-1.5 text-xs rounded-lg border border-ink-border px-2.5 py-2 text-ink-secondary hover:text-ink-text hover:bg-ink-elevated transition-colors disabled:opacity-60">
@@ -241,7 +333,13 @@ export default function ProvidersPage() {
         <ProviderModal
           initial={editing}
           onClose={() => setModalOpen(false)}
-          onSaved={() => { setModalOpen(false); refresh(); }}
+          onSaved={(created) => {
+            setModalOpen(false);
+            refresh().then(() => {
+              // Fresh providers: let the system detect free vs paid models itself.
+              if (created?.canDiscover) discoverModels(created.id);
+            });
+          }}
         />
       )}
     </div>
@@ -257,7 +355,7 @@ function ProviderModal({
 }: {
   initial: ProviderView | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (created?: { id: string; canDiscover: boolean }) => void;
 }) {
   const { messages: t } = useLocale();
   const toast = useToast();
@@ -320,9 +418,9 @@ function ProviderModal({
     });
     setSaving(false);
 
+    const data = await res.json().catch(() => null);
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error ?? 'Failed to save provider');
+      setError(data?.error ?? 'Failed to save provider');
       return;
     }
 
@@ -335,8 +433,9 @@ function ProviderModal({
       }).catch(() => undefined);
     }
 
-    toast(initial ? 'Provider updated' : 'Provider added', 'success');
-    onSaved();
+    toast(initial ? 'Provider updated' : 'Provider added — detecting free models…', 'success');
+    const createdId: string | undefined = data?.provider?.id;
+    onSaved(initial || !createdId ? undefined : { id: createdId, canDiscover: meta.supportsDiscovery });
   }
 
   // Close on Escape
