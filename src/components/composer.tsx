@@ -130,9 +130,9 @@ export function Composer({
         </div>
       )}
 
-      <div className="composer-shell rounded-2xl border border-ink-border bg-ink-surface transition-all duration-150">
+      <div className="composer-shell rounded-2xl border border-ink-border bg-ink-surface/95 backdrop-blur transition-all duration-200 shadow-[0_1px_2px_rgb(0_0_0/0.2)]">
         {disabledReason && (
-          <div className="px-4 pt-3 text-[11px] text-amber-200/80 border-b border-ink-border pb-2">{disabledReason}</div>
+          <div className="px-4 pt-3 text-[11px] text-ink-gold border-b border-ink-border pb-2">{disabledReason}</div>
         )}
         <textarea
           ref={textareaRef}
@@ -179,7 +179,7 @@ export function Composer({
               disabled={!canSend}
               aria-label={messages.chat.send}
               title={messages.chat.send}
-              className="h-9 w-9 rounded-full bg-ink-accent text-ink-accent-fg flex items-center justify-center transition-all enabled:hover:opacity-85 disabled:opacity-25"
+              className="h-9 w-9 rounded-full bg-ink-accent text-ink-accent-fg flex items-center justify-center transition-all enabled:hover:brightness-110 shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] disabled:opacity-25"
             >
               <ArrowUp className="h-4.5 w-4.5" strokeWidth={2} />
             </button>

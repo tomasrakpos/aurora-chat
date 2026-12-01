@@ -17,11 +17,16 @@ module.exports = {
           accent: 'rgb(var(--accent) / <alpha-value>)',
           'accent-fg': 'rgb(var(--accent-fg) / <alpha-value>)',
           danger: 'rgb(var(--danger) / <alpha-value>)',
-          success: 'rgb(var(--success) / <alpha-value>)'
+          success: 'rgb(var(--success) / <alpha-value>)',
+          gold: {
+            DEFAULT: 'rgb(var(--gold) / <alpha-value>)',
+            strong: 'rgb(var(--gold-strong) / <alpha-value>)'
+          }
         }
       },
       fontFamily: {
         sans: ['Inter', 'Vazirmatn', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Fraunces', 'Georgia', 'ui-serif', 'serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
       },
       borderRadius: {

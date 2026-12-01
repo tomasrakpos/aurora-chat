@@ -3,34 +3,46 @@
 @tailwind utilities;
 
 /* ============ Aurora Workspace design tokens ============ */
+/* Tuxedo-and-champagne palette: deep navy-ink surfaces, ivory paper in light
+   mode, antique-gold accents. Display type is Fraunces; UI is Inter/Vazirmatn. */
 :root {
-  --bg: 11 11 12;            /* #0B0B0C */
-  --sidebar: 17 17 19;       /* #111113 */
-  --surface: 23 23 25;       /* #171719 */
-  --elevated: 29 29 32;      /* #1D1D20 */
-  --border: 42 42 46;        /* #2A2A2E */
-  --text: 245 245 245;       /* #F5F5F5 */
-  --secondary: 161 161 170;  /* #A1A1AA */
-  --muted: 113 113 122;      /* #71717A */
-  --accent: 245 245 245;     /* monochrome primary */
-  --accent-fg: 11 11 12;
-  --danger: 248 113 113;
-  --success: 52 211 153;
+  --bg: 15 18 28;            /* #0F121C deep midnight ink */
+  --sidebar: 18 21 32;       /* #121520 */
+  --surface: 23 27 41;       /* #171B29 */
+  --elevated: 30 35 53;      /* #1E2335 */
+  --border: 43 47 66;        /* #2B2F42 */
+  --text: 237 233 221;       /* #EDE9DD warm ivory */
+  --secondary: 172 170 156;  /* #ACAA9C */
+  --muted: 120 118 108;      /* #78766C */
+  --accent: 201 169 97;      /* champagne gold */
+  --accent-fg: 26 21 8;
+  --danger: 224 120 108;     /* #E0786C */
+  --success: 104 187 138;    /* #68BB8A */
+  --gold: 201 169 97;        /* champagne */
+  --gold-strong: 228 203 141;/* #E4CB8D bright champagne */
+  --gold-soft: 201 169 97;   /* used at low alpha */
+  --ring: var(--gold);
+  --code: 10 12 19;          /* code blocks, deeper ink */
 }
 
 .light {
-  --bg: 250 250 250;         /* #FAFAFA */
-  --sidebar: 243 243 244;    /* #F3F3F4 */
-  --surface: 255 255 255;    /* #FFFFFF */
-  --elevated: 255 255 255;
-  --border: 229 229 231;     /* #E5E5E7 */
-  --text: 23 23 23;          /* #171717 */
-  --secondary: 102 102 109;  /* #66666D */
-  --muted: 140 140 148;
-  --accent: 23 23 23;
-  --accent-fg: 250 250 250;
-  --danger: 220 38 38;
-  --success: 5 150 105;
+  --bg: 246 244 238;         /* #F6F4EE ivory paper */
+  --sidebar: 239 236 228;    /* #EFEEE4 gallery ivory */
+  --surface: 253 252 248;    /* #FDFCF8 */
+  --elevated: 255 255 255;   /* cards pop on paper */
+  --border: 227 223 211;     /* #E3DFD3 warm hairline */
+  --text: 28 32 47;          /* #1C202F deep navy ink */
+  --secondary: 82 85 103;    /* #525567 */
+  --muted: 141 142 150;      /* #8D8E96 */
+  --accent: 27 33 52;        /* deep navy — primary buttons */
+  --accent-fg: 246 244 238;  /* ivory on navy */
+  --danger: 178 52 44;       /* #B2342C oxblood-adjacent */
+  --success: 22 120 78;      /* #16784E */
+  --gold: 166 131 63;        /* antique gold #A6833F */
+  --gold-strong: 140 108 44; /* #8C6C2C */
+  --gold-soft: 166 131 63;
+  --ring: var(--gold);
+  --code: 30 33 46;          /* deep ink code block even in light */
 }
 
 * { border-color: rgb(var(--border)); }
@@ -58,15 +70,16 @@ input, select, textarea { transition: border-color 150ms ease, background-color 
 /* Long model lists: skip rendering off-screen rows (large win with 300+ rows) */
 .model-row { content-visibility: auto; contain-intrinsic-size: auto 34px; }
 
-::selection { background: rgb(var(--text) / 0.16); }
+::selection { background: rgb(var(--gold) / 0.28); color: rgb(var(--text)); }
 
 /* Scrollbars */
 * { scrollbar-width: thin; scrollbar-color: rgb(var(--border)) transparent; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
 *::-webkit-scrollbar-thumb { background: rgb(var(--border)); border-radius: 8px; }
+*::-webkit-scrollbar-thumb:hover { background: rgb(var(--muted) / 0.8); }
 *::-webkit-scrollbar-track { background: transparent; }
 
-:focus-visible { outline: 2px solid rgb(var(--text) / 0.55); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid rgb(var(--ring) / 0.75); outline-offset: 2px; border-radius: 4px; }
 
 /* Skeleton shimmer */
 .skeleton {
@@ -94,11 +107,12 @@ input, select, textarea { transition: border-color 150ms ease, background-color 
   padding: 0.1em 0.4em; border-radius: 6px; font-size: 0.85em; font-family: var(--font-mono, ui-monospace);
 }
 .markdown pre {
-  background: #101013; border: 1px solid rgb(var(--border));
+  background: rgb(var(--code)); border: 1px solid rgb(var(--gold) / 0.14);
   border-radius: 0.75rem; padding: 0.875rem 1rem; overflow-x: auto; margin: 0.8em 0;
   font-size: 0.82rem; line-height: 1.6;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
 }
-.light .markdown pre { background: #141417; }
+.light .markdown pre code, .light .markdown pre { color: #EDE9DD; }
 .markdown pre code { background: transparent; padding: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .markdown table { width: 100%; border-collapse: collapse; margin: 0.8em 0; font-size: 0.875rem; }
 .markdown th, .markdown td { border: 1px solid rgb(var(--border)); padding: 0.45em 0.75em; text-align: start; }
@@ -119,11 +133,63 @@ input, select, textarea { transition: border-color 150ms ease, background-color 
 
 /* Composer focus glow */
 .composer-shell:focus-within {
-  border-color: rgb(var(--text) / 0.28);
-  box-shadow: 0 0 0 1px rgb(var(--text) / 0.12), 0 12px 48px rgba(0, 0, 0, 0.4);
+  border-color: rgb(var(--gold) / 0.45);
+  box-shadow: 0 0 0 1px rgb(var(--gold) / 0.22), 0 14px 48px rgb(0 0 0 / 0.42), 0 0 32px rgb(var(--gold) / 0.07);
 }
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+
+/* ============ Formal surface language ============ */
+.font-display { font-family: 'Fraunces', ui-serif, Georgia, serif; font-optical-sizing: auto; }
+
+/* Hairline panel with soft elevation — the house card style */
+.panel {
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--border));
+  border-radius: 1.125rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 10px 32px rgb(0 0 0 / 0.16);
+}
+.light .panel { box-shadow: 0 1px 2px rgb(28 32 47 / 0.05), 0 14px 40px rgb(28 32 47 / 0.09); }
+
+/* Fraunces headline with a champagne gradient shimmer */
+.gold-text {
+  background: linear-gradient(160deg, rgb(var(--gold-strong)) 0%, rgb(var(--gold)) 38%, rgb(var(--gold-strong)) 72%, rgb(var(--gold)) 100%);
+  background-size: 200% 200%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: gold-sheen 7s ease-in-out infinite alternate;
+}
+@keyframes gold-sheen { 0% { background-position: 0% 40%; } 100% { background-position: 100% 60%; } }
+
+/* Eyebrow label above formal headings */
+.eyebrow {
+  font-size: 0.625rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgb(var(--gold) / 0.95); display: inline-flex; align-items: center; gap: 0.5rem;
+}
+.light .eyebrow { color: rgb(var(--gold-strong)); }
+
+/* Fine gold divider */
+.gold-rule {
+  height: 1px; border: 0;
+  background: linear-gradient(90deg, transparent, rgb(var(--gold) / 0.55) 18%, rgb(var(--gold) / 0.55) 82%, transparent);
+}
+
+/* Card hover lift used on interactive panels */
+.lift { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, box-shadow 200ms ease; }
+.lift:hover { transform: translateY(-2px); border-color: rgb(var(--gold) / 0.35); box-shadow: 0 2px 4px rgb(0 0 0 / 0.2), 0 18px 48px rgb(0 0 0 / 0.28); }
+.light .lift:hover { box-shadow: 0 2px 4px rgb(28 32 47 / 0.06), 0 20px 48px rgb(28 32 47 / 0.14); }
+
+/* Brand monogram tile — constant navy + champagne regardless of theme */
+.brand-tile {
+  background: linear-gradient(158deg, #1D2438 0%, #141826 55%, #0E1119 100%);
+  border: 1px solid rgb(var(--gold) / 0.5);
+  color: #E4CB8D;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+/* Active sidebar item: gold icon + champagne edge bar on the inline-start */
+.nav-item-active { background: rgb(var(--elevated)); color: rgb(var(--text)); font-weight: 500; }
+.nav-item-active svg { color: rgb(var(--gold)); }

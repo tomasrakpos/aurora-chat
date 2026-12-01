@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Plus, Plug2, Loader2, X, Zap, Pencil, Trash2, ChevronDown, CheckCircle2, ExternalLink, Save, FlaskConical
+  Plus, Loader2, X, Zap, Pencil, Trash2, ChevronDown, CheckCircle2, ExternalLink, Save, FlaskConical
 } from 'lucide-react';
 import { useLocale } from '@/components/locale-provider';
 import { useToast } from '@/components/toast';
@@ -171,15 +171,13 @@ export default function ProvidersPage() {
         {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-ink-border">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-3">
-              <Plug2 className="h-6 w-6 text-ink-secondary" strokeWidth={1.5} />
-              {t.providers.title}
-            </h1>
-            <p className="mt-1.5 text-sm text-ink-secondary max-w-xl">{t.providers.subtitle}</p>
+            <span className="eyebrow"><span className="inline-block h-px w-6 bg-[rgb(var(--gold)/0.7)]" />Infrastructure</span>
+            <h1 className="mt-2 font-display font-medium text-[28px] sm:text-3xl tracking-tight leading-[1.1]">{t.providers.title}</h1>
+            <p className="mt-1.5 text-sm text-ink-secondary max-w-xl leading-relaxed">{t.providers.subtitle}</p>
           </div>
           <button
             onClick={() => { setEditing(null); setModalOpen(true); }}
-            className="flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-medium px-4 py-2.5 transition-opacity hover:opacity-90"
+            className="flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-semibold px-4 py-2.5 transition-all hover:brightness-110 shadow-[0_1px_2px_rgb(0_0_0/0.3),inset_0_1px_0_rgb(255_255_255/0.25)]"
           >
             <Plus className="h-4 w-4" strokeWidth={2} />
             {t.providers.add}
@@ -193,10 +191,10 @@ export default function ProvidersPage() {
           </div>
         ) : providers.length === 0 ? (
           <div className="pt-16 pb-24 text-center">
-            <div className="mx-auto h-14 w-14 rounded-2xl border border-ink-border bg-ink-surface flex items-center justify-center">
-              <Zap className="h-6 w-6 text-ink-secondary" strokeWidth={1.5} />
+            <div className="mx-auto h-14 w-14 rounded-2xl border border-[rgb(var(--gold)/0.35)] bg-[rgb(var(--gold)/0.07)] flex items-center justify-center">
+              <Zap className="h-6 w-6 text-ink-gold" strokeWidth={1.5} />
             </div>
-            <h2 className="mt-6 text-lg font-semibold">{t.providers.empty}</h2>
+            <h2 className="mt-6 font-display text-xl font-medium">{t.providers.empty}</h2>
             <p className="mt-1.5 text-sm text-ink-secondary max-w-sm mx-auto">{t.providers.emptyHint}</p>
             <button onClick={() => { setEditing(null); setModalOpen(true); }} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-medium px-4 py-2.5">
               <Plus className="h-4 w-4" strokeWidth={2} /> {t.providers.add}
@@ -207,12 +205,12 @@ export default function ProvidersPage() {
             {providers.map((p) => {
               const testResult = testResults[p.id];
               return (
-                <section key={p.id} className="rounded-2xl border border-ink-border bg-ink-surface p-5 flex flex-col gap-4 transition-colors hover:border-ink-muted/60">
+                <section key={p.id} className="panel lift p-5 flex flex-col gap-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <h2 className="font-semibold truncate">{p.name}</h2>
-                        <span className="text-[10px] uppercase tracking-wider text-ink-muted border border-ink-border rounded px-1.5 py-0.5 shrink-0">{PROVIDER_TYPES[p.type]?.label ?? p.type}</span>
+                        <span className="text-[9px] uppercase tracking-[0.2em] text-ink-muted border border-ink-border rounded px-1.5 py-0.5 shrink-0">{PROVIDER_TYPES[p.type]?.label ?? p.type}</span>
                       </div>
                       <p className="mt-1 text-[11px] font-mono text-ink-muted truncate" title={p.base_url ?? ''}>{p.base_url ?? 'default endpoint'}</p>
                     </div>
@@ -268,7 +266,7 @@ export default function ProvidersPage() {
                   {expandedId === p.id && (
                     <div className="rounded-xl border border-ink-border bg-ink-bg/40 overflow-hidden animate-fade-up">
                       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-ink-border">
-                        <p className="text-[10px] uppercase tracking-wider text-ink-muted">Models — free ones start enabled</p>
+                        <p className="text-[9px] uppercase tracking-[0.2em] text-ink-muted">Models — free ones start enabled</p>
                         {p.models.some((m) => m.is_free && !m.is_enabled) && (
                           <button
                             onClick={() => enableFreeModels(p.id)}
@@ -549,7 +547,7 @@ function ProviderModal({
 
           <div className="flex items-center justify-end gap-2 pt-1 border-t border-ink-border">
             <button type="button" onClick={onClose} className="rounded-xl px-4 py-2.5 text-sm text-ink-secondary hover:text-ink-text transition-colors">{t.common.cancel}</button>
-            <button type="submit" disabled={saving} className="flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-medium px-5 py-2.5 transition-opacity hover:opacity-90 disabled:opacity-60">
+            <button type="submit" disabled={saving} className="flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-medium px-5 py-2.5 transition-all hover:brightness-110 disabled:opacity-60">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" strokeWidth={1.75} />}
               {t.providers.save}
             </button>

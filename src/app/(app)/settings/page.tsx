@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Settings, Loader2, Check, Moon, Sun, Languages, LogOut, Keyboard } from 'lucide-react';
+import { Loader2, Check, Moon, Sun, Languages, LogOut, Keyboard } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@/components/locale-provider';
 import { useToast } from '@/components/toast';
@@ -103,17 +103,15 @@ export default function SettingsPage() {
     <div className="h-full overflow-y-auto bg-ink-bg">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
         <div className="pb-6 border-b border-ink-border">
-          <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-3">
-            <Settings className="h-6 w-6 text-ink-secondary" strokeWidth={1.5} />
-            {t.settings.title}
-          </h1>
-          <p className="mt-1.5 text-sm text-ink-secondary">{t.settings.subtitle}</p>
+          <span className="eyebrow"><span className="inline-block h-px w-6 bg-[rgb(var(--gold)/0.7)]" />Preferences</span>
+          <h1 className="mt-2 font-display font-medium text-[28px] sm:text-3xl tracking-tight leading-[1.1]">{t.settings.title}</h1>
+          <p className="mt-1.5 text-sm text-ink-secondary leading-relaxed">{t.settings.subtitle}</p>
         </div>
 
         <div className="py-6 space-y-8 pb-16">
           {/* Profile */}
-          <section className="rounded-2xl border border-ink-border bg-ink-surface p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">{t.settings.profile}</h2>
+          <section className="panel p-5">
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-gold-strong/90">{t.settings.profile}</h2>
             <div className="mt-4 flex items-center gap-4">
               <div className="h-16 w-16 rounded-2xl bg-ink-elevated border border-ink-border flex items-center justify-center text-2xl font-semibold">
                 {(fullName || email).slice(0, 1).toUpperCase()}
@@ -136,8 +134,8 @@ export default function SettingsPage() {
           </section>
 
           {/* Appearance */}
-          <section className="rounded-2xl border border-ink-border bg-ink-surface p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">{t.settings.appearance}</h2>
+          <section className="panel p-5">
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-gold-strong/90">{t.settings.appearance}</h2>
             <div className="mt-4 grid sm:grid-cols-2 gap-6">
               <div>
                 <span className={labelClass}>{t.settings.theme}</span>
@@ -183,8 +181,8 @@ export default function SettingsPage() {
           </section>
 
           {/* Defaults */}
-          <section className="rounded-2xl border border-ink-border bg-ink-surface p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">{t.settings.defaults}</h2>
+          <section className="panel p-5">
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-gold-strong/90">{t.settings.defaults}</h2>
             <div className="mt-4 grid sm:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass} htmlFor="s-provider">{t.settings.defaultProvider}</label>
@@ -204,8 +202,8 @@ export default function SettingsPage() {
           </section>
 
           {/* Shortcuts */}
-          <section className="rounded-2xl border border-ink-border bg-ink-surface p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary flex items-center gap-2"><Keyboard className="h-4 w-4" strokeWidth={1.75} />Keyboard shortcuts</h2>
+          <section className="panel p-5">
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-gold-strong/90 flex items-center gap-2"><Keyboard className="h-4 w-4" strokeWidth={1.75} />Keyboard shortcuts</h2>
             <ul className="mt-3 text-sm text-ink-secondary divide-y divide-ink-border">
               {[
                 ['⌘ / Ctrl + K', 'Focus conversation search'],
@@ -226,7 +224,7 @@ export default function SettingsPage() {
               <LogOut className="h-4 w-4 rtl:rotate-180" strokeWidth={1.5} />
               {t.sidebar.signOut}
             </button>
-            <button onClick={save} disabled={saving} className="flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-medium px-6 py-2.5 transition-opacity hover:opacity-90 disabled:opacity-60">
+            <button onClick={save} disabled={saving} className="flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-medium px-6 py-2.5 transition-all hover:brightness-110 disabled:opacity-60">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" strokeWidth={2} />}
               {t.settings.save}
             </button>

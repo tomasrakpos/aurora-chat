@@ -67,15 +67,13 @@ function AgentsInner() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-ink-border">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-3">
-              <Bot className="h-6 w-6 text-ink-secondary" strokeWidth={1.5} />
-              {t.agents.title}
-            </h1>
-            <p className="mt-1.5 text-sm text-ink-secondary max-w-xl">{t.agents.subtitle}</p>
+            <span className="eyebrow"><span className="inline-block h-px w-6 bg-[rgb(var(--gold)/0.7)]" />Atelier</span>
+            <h1 className="mt-2 font-display font-medium text-[28px] sm:text-3xl tracking-tight leading-[1.1]">{t.agents.title}</h1>
+            <p className="mt-1.5 text-sm text-ink-secondary max-w-xl leading-relaxed">{t.agents.subtitle}</p>
           </div>
           <button
             onClick={() => setCreateOpen(true)}
-            className="flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-medium px-4 py-2.5 transition-opacity hover:opacity-90"
+            className="flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-semibold px-4 py-2.5 transition-all hover:brightness-110 shadow-[0_1px_2px_rgb(0_0_0/0.3),inset_0_1px_0_rgb(255_255_255/0.25)]"
           >
             <Plus className="h-4 w-4" strokeWidth={2} />
             {t.agents.create}
@@ -88,10 +86,10 @@ function AgentsInner() {
           </div>
         ) : agents.length === 0 ? (
           <div className="pt-16 pb-24 text-center">
-            <div className="mx-auto h-14 w-14 rounded-2xl border border-ink-border bg-ink-surface flex items-center justify-center">
-              <Bot className="h-6 w-6 text-ink-secondary" strokeWidth={1.5} />
+            <div className="mx-auto h-14 w-14 rounded-2xl border border-[rgb(var(--gold)/0.35)] bg-[rgb(var(--gold)/0.07)] flex items-center justify-center">
+              <Bot className="h-6 w-6 text-ink-gold" strokeWidth={1.5} />
             </div>
-            <h2 className="mt-6 text-lg font-semibold">{t.agents.empty}</h2>
+            <h2 className="mt-6 font-display text-xl font-medium">{t.agents.empty}</h2>
             <p className="mt-1.5 text-sm text-ink-secondary max-w-sm mx-auto">{t.agents.emptyHint}</p>
             <button onClick={() => setCreateOpen(true)} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-medium px-4 py-2.5">
               <Plus className="h-4 w-4" strokeWidth={2} /> {t.agents.create}
@@ -100,12 +98,12 @@ function AgentsInner() {
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-6 pb-16">
             {agents.map((agent) => (
-              <div key={agent.id} className="group rounded-2xl border border-ink-border bg-ink-surface hover:border-ink-muted/60 transition-all p-5 flex flex-col gap-4">
+              <div key={agent.id} className="group panel lift p-5 flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <AgentAvatar icon={agent.avatar?.icon ?? 'sparkles'} tint={agent.avatar?.tint ?? 'graphite'} />
                     <div className="min-w-0">
-                      <h2 className="font-semibold truncate">{agent.name}</h2>
+                      <h2 className="font-display font-medium truncate tracking-tight">{agent.name}</h2>
                       <p className="text-[11px] text-ink-muted truncate">{agent.providers?.name ?? 'No provider'}</p>
                     </div>
                   </div>
@@ -119,7 +117,7 @@ function AgentsInner() {
                 <p className="text-[11px] text-ink-muted font-mono truncate">{agent.model ?? 'no model assigned'}</p>
 
                 <div className="flex items-center gap-2 mt-auto pt-3 border-t border-ink-border">
-                  <Link href={`/agents/${agent.id}`} className="flex items-center gap-1.5 text-xs rounded-lg bg-ink-accent text-ink-accent-fg px-3 py-2 font-medium transition-opacity hover:opacity-90">
+                  <Link href={`/agents/${agent.id}`} className="flex items-center gap-1.5 text-xs rounded-lg bg-ink-accent text-ink-accent-fg px-3 py-2 font-medium transition-all hover:brightness-110">
                     <Play className="h-3.5 w-3.5" strokeWidth={2} />
                     {t.agents.run}
                   </Link>

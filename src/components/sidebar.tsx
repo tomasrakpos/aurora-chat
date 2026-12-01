@@ -120,7 +120,8 @@ export function Sidebar({
   const renderConversation = (c: (typeof conversations)[number]) => {
     const active = pathname === `/chat/${c.id}`;
     return (
-      <div key={c.id} className={`group relative flex items-center rounded-lg transition-colors ${active ? 'bg-ink-elevated' : 'hover:bg-ink-surface'}`}>
+      <div key={c.id} className={`group relative flex items-center rounded-lg transition-colors ${active ? 'nav-item-active' : 'hover:bg-ink-surface'}`}>
+        {active && <span aria-hidden className="absolute start-0 top-1/2 -translate-y-1/2 h-5 w-[2.5px] rounded-full bg-gold" />}
         {renamingId === c.id ? (
           <input
             autoFocus
@@ -170,11 +171,14 @@ export function Sidebar({
         {/* Brand row */}
         <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
           <Link href="/chat" className={`flex items-center gap-2.5 min-w-0 ${collapsed ? 'lg:justify-center lg:w-full' : ''}`}>
-            <div className="h-8 w-8 rounded-lg bg-ink-text flex items-center justify-center shrink-0">
-              <Sparkles className="h-4 w-4 text-ink-bg" strokeWidth={1.75} />
+            <div className="brand-tile h-8 w-8 rounded-[10px] flex items-center justify-center shrink-0">
+              <Sparkles className="h-4 w-4" strokeWidth={1.75} />
             </div>
             {!collapsed && (
-              <span className="font-semibold tracking-tight truncate">Aurora<span className="text-ink-secondary font-normal"> Workspace</span></span>
+              <span className="truncate leading-none">
+                <span className="font-display font-semibold text-[17px] tracking-tight block">Aurora</span>
+                <span className="text-[8.5px] font-semibold uppercase tracking-[0.28em] text-ink-muted">Workspace</span>
+              </span>
             )}
           </Link>
           <button
@@ -199,7 +203,7 @@ export function Sidebar({
           <Link
             href="/chat"
             title={collapsed ? messages.sidebar.newChat : undefined}
-            className={`flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-medium py-2 transition-opacity hover:opacity-90 ${collapsed ? 'lg:justify-center lg:px-0 px-3' : 'px-3'}`}
+            className={`flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg text-sm font-semibold py-2 shadow-[0_1px_2px_rgb(0_0_0/0.25),inset_0_1px_0_rgb(255_255_255/0.25)] transition-all hover:brightness-110 ${collapsed ? 'lg:justify-center lg:px-0 px-3' : 'px-3'}`}
           >
             <PenSquare className="h-4 w-4 shrink-0" strokeWidth={1.75} />
             {!collapsed && <span>{messages.sidebar.newChat}</span>}
@@ -213,9 +217,9 @@ export function Sidebar({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={messages.sidebar.search}
                 aria-label={messages.sidebar.search}
-                className="w-full rounded-xl border border-ink-border bg-ink-surface ps-9 pe-12 py-2 text-[13px] outline-none focus:border-ink-muted placeholder:text-ink-muted"
+                className="w-full rounded-xl border border-ink-border bg-ink-surface ps-9 pe-12 py-2 text-[13px] outline-none focus:border-[rgb(var(--gold)/0.5)] placeholder:text-ink-muted"
               />
-              <kbd className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[10px] text-ink-muted border border-ink-border rounded px-1.5 py-0.5 font-mono">⌘K</kbd>
+              <kbd className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[10px] text-ink-gold/90 border border-[rgb(var(--gold)/0.3)] rounded px-1.5 py-0.5 font-mono">⌘K</kbd>
             </div>
           )}
         </div>
@@ -231,8 +235,10 @@ export function Sidebar({
                 key={href}
                 href={href}
                 title={collapsed ? label : undefined}
-                className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition-colors ${active ? 'bg-ink-elevated text-ink-text font-medium' : 'text-ink-secondary hover:text-ink-text hover:bg-ink-surface'} ${collapsed ? 'justify-center' : ''}`}
+                className={`relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition-colors ${active ? 'nav-item-active' : 'text-ink-secondary hover:text-ink-text hover:bg-ink-surface'} ${collapsed ? 'justify-center' : ''}`}
+                aria-current={active ? 'page' : undefined}
               >
+                {active && <span aria-hidden className="absolute start-0 top-1/2 -translate-y-1/2 h-5 w-[2.5px] rounded-full bg-gold" />}
                 <Icon className="h-4.5 w-4.5 shrink-0" strokeWidth={1.5} />
                 {!collapsed && <span>{label}</span>}
               </Link>
@@ -243,7 +249,7 @@ export function Sidebar({
         {/* Conversations */}
         {!collapsed && (
           <div className="flex-1 min-h-0 flex flex-col mt-3 border-t border-ink-border pt-2">
-            <div className="px-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-muted">{messages.sidebar.recents}</div>
+            <div className="px-4 pb-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-muted">{messages.sidebar.recents}</div>
             <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-0.5">
               {pinned.length > 0 && (
                 <>
@@ -263,8 +269,10 @@ export function Sidebar({
         {/* Footer */}
         <div className="border-t border-ink-border p-2">
           <div className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${collapsed ? 'justify-center' : ''}`}>
-            <div className="h-7 w-7 rounded-full bg-ink-elevated border border-ink-border flex items-center justify-center text-[11px] font-semibold shrink-0">
-              {userEmail.slice(0, 1).toUpperCase()}
+            <div className="h-7 w-7 rounded-full p-[1.5px] shrink-0" style={{ background: 'linear-gradient(140deg, rgb(var(--gold) / 0.9), rgb(var(--gold) / 0.25))' }}>
+              <div className="h-full w-full rounded-full bg-ink-sidebar flex items-center justify-center text-[11px] font-semibold font-display text-ink-gold-strong">
+                {userEmail.slice(0, 1).toUpperCase()}
+              </div>
             </div>
             {!collapsed && <div className="flex-1 min-w-0 text-[12px] text-ink-secondary truncate" title={userEmail}>{userEmail}</div>}
             {!collapsed && (

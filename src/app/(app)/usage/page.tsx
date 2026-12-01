@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { Gauge, Zap, Timer, AlertTriangle, Coins, BarChart3, RefreshCw } from 'lucide-react';
+import { Zap, Timer, AlertTriangle, Coins, BarChart3, RefreshCw } from 'lucide-react';
 import { useLocale } from '@/components/locale-provider';
 
 interface UsageData {
@@ -60,18 +60,16 @@ export default function UsagePage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-ink-border">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-3">
-              <Gauge className="h-6 w-6 text-ink-secondary" strokeWidth={1.5} />
-              {t.usage.title}
-            </h1>
-            <p className="mt-1.5 text-sm text-ink-secondary max-w-xl">{t.usage.subtitle}</p>
+            <span className="eyebrow"><span className="inline-block h-px w-6 bg-[rgb(var(--gold)/0.7)]" />Ledger</span>
+            <h1 className="mt-2 font-display font-medium text-[28px] sm:text-3xl tracking-tight leading-[1.1]">{t.usage.title}</h1>
+            <p className="mt-1.5 text-sm text-ink-secondary max-w-xl leading-relaxed">{t.usage.subtitle}</p>
           </div>
           <div className="flex items-center gap-1 rounded-xl border border-ink-border bg-ink-surface p-1">
             {RANGES.map((r) => (
               <button
                 key={r.id}
                 onClick={() => setRange(r.id)}
-                className={`px-3.5 py-1.5 text-xs rounded-lg transition-colors ${range === r.id ? 'bg-ink-elevated text-ink-text font-medium' : 'text-ink-secondary hover:text-ink-text'}`}
+                className={`px-3.5 py-1.5 text-xs rounded-lg transition-all ${range === r.id ? 'bg-ink-accent text-ink-accent-fg font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]' : 'text-ink-secondary hover:text-ink-text'}`}
               >
                 {r.label}
               </button>
@@ -97,8 +95,9 @@ export default function UsagePage() {
             {/* KPI cards */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               {kpis.map(({ icon: Icon, label, value, sub, danger }) => (
-                <div key={label} className="rounded-2xl border border-ink-border bg-ink-surface p-4">
-                  <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-ink-muted">
+                <div key={label} className="panel p-4 relative overflow-hidden">
+                  <span aria-hidden className="absolute top-0 start-0 end-0 h-[2px] bg-gradient-to-r from-transparent via-[rgb(var(--gold)/0.6)] to-transparent" />
+                  <div className="flex items-center gap-2 text-[9px] uppercase tracking-[0.2em] text-ink-muted">
                     <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
                     <span className="truncate">{label}</span>
                   </div>
@@ -110,14 +109,14 @@ export default function UsagePage() {
 
             {/* Activity chart */}
             <section className="rounded-2xl border border-ink-border bg-ink-surface p-5">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">Requests per day</h2>
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-secondary">Requests per day</h2>
               <div className="mt-4 flex items-end gap-[3px] h-36" role="img" aria-label="Requests per day chart">
                 {data.by_day.length === 0 && <p className="text-sm text-ink-muted self-center mx-auto">No requests in this range.</p>}
                 {data.by_day.map((d) => (
                   <div key={d.date} className="flex-1 min-w-[6px] flex flex-col items-center gap-1.5 group" title={`${d.date} — ${d.requests} requests, ${compact.format(d.tokens)} tokens`}>
                     <div className="w-full flex flex-col justify-end h-28">
                       <div
-                        className="w-full rounded-sm bg-zinc-500/60 group-hover:bg-zinc-300 transition-colors"
+                        className="w-full rounded-sm bg-gradient-to-t from-[rgb(var(--gold)/0.55)] to-[rgb(var(--gold-strong)/0.85)] group-hover:from-[rgb(var(--gold)/0.8)] group-hover:to-[rgb(var(--gold-strong))] transition-all duration-200"
                         style={{ height: `${Math.max(4, (d.requests / maxDayRequests) * 100)}%` }}
                       />
                     </div>
@@ -130,7 +129,7 @@ export default function UsagePage() {
             <div className="grid lg:grid-cols-5 gap-6">
               {/* By provider */}
               <section className="lg:col-span-2 rounded-2xl border border-ink-border bg-ink-surface p-5">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">{t.usage.byProvider}</h2>
+                <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-gold-strong/90">{t.usage.byProvider}</h2>
                 <div className="mt-3 divide-y divide-ink-border">
                   {data.by_provider.map((p) => (
                     <div key={p.provider_id ?? p.name} className="py-2.5 flex items-center gap-3">
@@ -149,11 +148,11 @@ export default function UsagePage() {
 
               {/* Recent activity */}
               <section className="lg:col-span-3 rounded-2xl border border-ink-border bg-ink-surface p-5 overflow-hidden">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">{t.usage.recent}</h2>
+                <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-gold-strong/90">{t.usage.recent}</h2>
                 <div className="mt-3 overflow-x-auto -mx-5 px-5">
                   <table className="w-full text-[12px] min-w-[520px]">
                     <thead>
-                      <tr className="text-left text-[10px] uppercase tracking-wider text-ink-muted">
+                      <tr className="text-left text-[9px] uppercase tracking-[0.2em] text-ink-muted">
                         <th className="py-2 pe-3 font-medium">Time</th>
                         <th className="py-2 pe-3 font-medium">Model</th>
                         <th className="py-2 pe-3 font-medium text-right">Tokens</th>

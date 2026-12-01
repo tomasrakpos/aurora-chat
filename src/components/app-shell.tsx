@@ -35,11 +35,11 @@ function ShellInner({ children, userEmail }: { children: React.ReactNode; userEm
       />
       <div className="flex-1 min-w-0 flex flex-col h-dvh">
         {/* Top strip (mobile menu + workspace context on small screens) */}
-        <div className="lg:hidden flex items-center gap-2 h-12 px-3 border-b border-ink-border bg-ink-sidebar shrink-0">
+        <div className="lg:hidden flex items-center gap-2 h-12 px-3 border-b border-[rgb(var(--gold)/0.15)] bg-ink-sidebar shrink-0">
           <button onClick={() => setMobileOpen(true)} aria-label="Open sidebar" className="p-2 rounded-lg text-ink-secondary hover:text-ink-text">
             <Menu className="h-5 w-5" strokeWidth={1.75} />
           </button>
-          <span className="text-sm font-medium truncate">{currentWorkspace?.name ?? 'Aurora Workspace'}</span>
+          <span className="font-display text-[15px] tracking-tight truncate">{currentWorkspace?.name ?? 'Aurora Workspace'}</span>
         </div>
         <main className="flex-1 min-h-0 relative">{children}</main>
       </div>

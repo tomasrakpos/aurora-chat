@@ -348,7 +348,7 @@ export function ChatView({ conversationId }: { conversationId?: string }) {
           </span>
         )}
         <div className="flex-1 min-w-0 text-center">
-          <span className="text-[13px] font-medium text-ink-secondary truncate">{conversation?.title ?? 'New conversation'}</span>
+          <span className="font-display text-[15px] tracking-tight text-ink-text/90 truncate">{conversation?.title ?? 'New conversation'}</span>
         </div>
         <div className="w-8" />
       </header>
@@ -365,24 +365,31 @@ export function ChatView({ conversationId }: { conversationId?: string }) {
             ))}
           </div>
         ) : isEmpty ? (
-          <div className="h-full flex flex-col items-center justify-center px-4 pb-24">
-            <div className="h-14 w-14 rounded-2xl bg-ink-elevated border border-ink-border flex items-center justify-center mb-6">
-              <Sparkles className="h-6 w-6 text-ink-text" strokeWidth={1.5} />
+          <div className="h-full flex flex-col items-center justify-center px-4 pb-16 sm:pb-24">
+            <div className="brand-tile h-14 w-14 rounded-2xl flex items-center justify-center mb-6">
+              <Sparkles className="h-6 w-6" strokeWidth={1.5} />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-center">{greeting}{locale === 'fa' ? '.' : '.'}</h1>
-            <p className="mt-2 text-sm text-ink-secondary text-center max-w-md">{t.chat.emptySubtitle}</p>
-            <div className="mt-8 grid sm:grid-cols-2 gap-2 max-w-2xl w-full">
-              {starters.map((s) => (
-                <button
-                  key={s.label}
-                  onClick={() => void handleSend(s.prompt, [])}
-                  className="group flex items-start gap-2 text-start rounded-xl border border-ink-border bg-ink-surface hover:bg-ink-elevated hover:border-ink-muted transition-all px-4 py-3 text-[13px] leading-snug"
-                >
-                  <Wand2 className="h-4 w-4 mt-0.5 shrink-0 text-ink-muted group-hover:text-ink-text transition-colors" strokeWidth={1.5} />
-                  <span className="flex-1 text-ink-text/90">{s.label}</span>
-                  <ChevronRight className="h-4 w-4 self-center text-ink-muted opacity-0 group-hover:opacity-100 transition-opacity rtl:rotate-180" strokeWidth={1.75} />
-                </button>
-              ))}
+            <span className="eyebrow mb-3">Aurora Workspace</span>
+            <h1 className="font-display font-medium text-[28px] sm:text-4xl tracking-tight text-center leading-[1.1]">{greeting}.</h1>
+            <p className="mt-3 text-sm text-ink-secondary text-center max-w-md leading-relaxed">{t.chat.emptySubtitle}</p>
+            <div className="mt-8 w-full max-w-xl panel overflow-hidden">
+              <div className="px-5 pt-4 pb-2 flex items-center justify-between">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-ink-muted">Suggested openings</span>
+                <span className="h-px flex-1 mx-4 bg-[rgb(var(--gold)/0.25)]" />
+              </div>
+              <div className="divide-y divide-ink-border/70">
+                {starters.map((s) => (
+                  <button
+                    key={s.label}
+                    onClick={() => void handleSend(s.prompt, [])}
+                    className="group flex items-center gap-3 w-full text-start px-5 py-3.5 text-[13px] leading-snug hover:bg-[rgb(var(--gold)/0.05)] transition-colors"
+                  >
+                    <Wand2 className="h-4 w-4 shrink-0 text-ink-gold/80 group-hover:text-ink-gold transition-colors" strokeWidth={1.5} />
+                    <span className="flex-1 text-ink-text/90 group-hover:text-ink-text transition-colors">{s.label}</span>
+                    <ChevronRight className="h-4 w-4 self-center text-ink-muted opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all rtl:rotate-180" strokeWidth={1.75} />
+                  </button>
+                ))}
+              </div>
             </div>
             {!hasAnyProvider && (
               <Link href="/providers" className="mt-6 text-sm text-ink-secondary hover:text-ink-text underline underline-offset-4 decoration-ink-border hover:decoration-ink-muted transition-colors">
@@ -424,7 +431,7 @@ export function ChatView({ conversationId }: { conversationId?: string }) {
                   <button
                     key={s.id}
                     onClick={() => runSuggestion(s)}
-                    className="text-[12px] rounded-full border border-ink-border bg-ink-surface hover:bg-ink-elevated hover:border-ink-muted transition-all px-3 py-1.5 text-ink-secondary hover:text-ink-text"
+                    className="text-[12px] rounded-full border border-[rgb(var(--gold)/0.3)] bg-[rgb(var(--gold)/0.05)] hover:bg-[rgb(var(--gold)/0.1)] hover:border-[rgb(var(--gold)/0.5)] transition-all px-3 py-1.5 text-ink-secondary hover:text-ink-text"
                   >
                     {s.text}
                   </button>
@@ -495,7 +502,7 @@ function MessageItem({
   if (isUser) {
     return (
       <div className="group flex flex-col items-end">
-        <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-se-md border border-ink-border bg-ink-elevated px-4 py-2.5">
+        <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-se-md border border-[rgb(var(--gold)/0.25)] bg-[rgb(var(--gold)/0.07)] px-4 py-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.15)]">
           {editing ? (
             <div>
               <textarea
@@ -532,10 +539,10 @@ function MessageItem({
   return (
     <div className="group">
       <div className="flex items-center gap-2 mb-1.5">
-        <div className="h-6 w-6 rounded-md bg-ink-text flex items-center justify-center">
-          <Sparkles className="h-3.5 w-3.5 text-ink-bg" strokeWidth={1.75} />
+        <div className="brand-tile h-6 w-6 rounded-md flex items-center justify-center">
+          <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
         </div>
-        <span className="text-[11px] font-semibold tracking-wide text-ink-secondary uppercase">Aurora</span>
+        <span className="font-display text-[12px] font-semibold tracking-wide text-ink-secondary">Aurora</span>
         {message.model && <span className="text-[10px] font-mono text-ink-muted">· {message.model}</span>}
         {message.duration_ms != null && !message.streaming && (
           <span className="text-[10px] text-ink-muted">· {(message.duration_ms / 1000).toFixed(1)}s</span>
@@ -547,7 +554,7 @@ function MessageItem({
           <div dir="auto" className="text-[15px]"><Markdown>{message.content}</Markdown></div>
         ) : message.streaming ? (
           <div className="flex items-center gap-2 text-sm text-ink-secondary py-2">
-            <span className="h-2 w-2 rounded-full bg-ink-text dot-pulse" />
+            <span className="h-2 w-2 rounded-full bg-gold dot-pulse" />
             <span className="animate-pulse2">{statusStage ?? 'Working…'}</span>
           </div>
         ) : message.status === 'error' ? (
@@ -556,7 +563,7 @@ function MessageItem({
 
         {message.streaming && message.content && statusStage && (
           <p className="mt-2 text-[11px] text-ink-muted flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-ink-text dot-pulse" />
+            <span className="h-1.5 w-1.5 rounded-full bg-gold dot-pulse" />
             {statusStage}
           </p>
         )}

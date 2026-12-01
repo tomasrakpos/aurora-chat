@@ -67,16 +67,16 @@ export function ModelSelector({
         className="flex items-center gap-1.5 rounded-lg border border-transparent px-2 py-1.5 text-xs text-ink-secondary hover:text-ink-text hover:bg-ink-elevated transition-colors disabled:opacity-50 max-w-56"
         title={selectedProvider ? `${selectedProvider.name} · ${label}` : 'Choose model'}
       >
-        {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Cpu className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />}
+        {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Cpu className="h-3.5 w-3.5 shrink-0 text-ink-gold" strokeWidth={1.75} />}
         <span className="truncate font-mono">{label}</span>
         <ChevronDown className={`h-3.5 w-3.5 text-ink-muted transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} strokeWidth={1.75} />
       </button>
 
       {open && (
-        <div role="listbox" className="absolute z-50 bottom-full mb-2 start-0 w-80 max-h-96 overflow-y-auto rounded-xl border border-ink-border bg-ink-elevated shadow-pop p-1.5 animate-fade-up">
+        <div role="listbox" className="absolute z-50 bottom-full mb-2 start-0 w-80 max-h-96 overflow-y-auto rounded-xl border border-[rgb(var(--gold)/0.22)] bg-ink-elevated shadow-pop p-1.5 animate-fade-up">
           <div className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-muted flex items-center justify-between">
             <span>{messages.chat.model}</span>
-            <Link href="/providers" className="flex items-center gap-1 text-[10px] normal-case tracking-normal text-ink-secondary hover:text-ink-text">
+            <Link href="/providers" className="flex items-center gap-1 text-[10px] normal-case tracking-normal text-ink-gold-strong hover:text-ink-gold transition-colors">
               Manage <Plus className="h-3 w-3" />
             </Link>
           </div>
@@ -110,7 +110,7 @@ export function ModelSelector({
                     <span className="flex-1 min-w-0 text-start font-mono text-[12.5px] truncate">{m.model_id}</span>
                     {m.is_free && <span className="shrink-0 text-[8px] font-semibold uppercase tracking-wide text-emerald-300 border border-emerald-400/25 bg-emerald-400/10 rounded px-1 py-0.5">free</span>}
                     {m.is_custom && <span className="shrink-0 text-[9px] uppercase tracking-wide text-ink-muted border border-ink-border rounded px-1 py-0.5">custom</span>}
-                    {selected && <Check className="h-4 w-4 shrink-0" strokeWidth={2} />}
+                    {selected && <Check className="h-4 w-4 shrink-0 text-ink-gold" strokeWidth={2} />}
                   </button>
                 );
               })}

@@ -313,12 +313,12 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
           <AgentAvatar icon={form.avatar.icon} tint={form.avatar.tint} size="lg" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-xl font-semibold tracking-tight truncate">{agent?.name}</h1>
+              <h1 className="font-display font-medium text-2xl tracking-tight truncate">{agent?.name}</h1>
               <ExecutionStatusBadge status={form.status === 'active' ? 'active' : 'paused'} />
             </div>
             <p className="text-[12px] text-ink-muted mt-0.5 font-mono">{form.model ?? 'provider default model'}</p>
           </div>
-          <button onClick={save} disabled={saving} className="flex items-center gap-2 rounded-xl border border-ink-border px-4 py-2.5 text-sm text-ink-secondary hover:text-ink-text hover:bg-ink-surface transition-colors disabled:opacity-60">
+          <button onClick={save} disabled={saving} className="flex items-center gap-2 rounded-xl border border-[rgb(var(--gold)/0.35)] text-ink-gold-strong hover:bg-[rgb(var(--gold)/0.06)] px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-60">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" strokeWidth={1.75} />}
             Save changes
           </button>
@@ -338,15 +338,15 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
         <div className="grid xl:grid-cols-5 gap-6 pt-6 pb-16">
           {/* ===== Run console + history ===== */}
           <section className="xl:col-span-3 space-y-6">
-            <div className="rounded-2xl border border-ink-border bg-ink-surface p-5">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-secondary flex items-center gap-2"><Play className="h-4 w-4" strokeWidth={1.75} />{t.agents.run}</h2>
+            <div className="panel p-5">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-gold-strong/90 flex items-center gap-2"><Play className="h-3.5 w-3.5" strokeWidth={1.75} />{t.agents.run}</h2>
               <textarea
                 value={task}
                 onChange={(e) => setTask(e.target.value)}
                 rows={3}
                 dir="auto"
                 placeholder={t.agents.taskPlaceholder}
-                className="mt-3 w-full rounded-xl border border-ink-border bg-ink-bg px-4 py-3 text-[15px] outline-none focus:border-ink-muted resize-y min-h-20 placeholder:text-ink-muted"
+                className="mt-3 w-full rounded-xl border border-ink-border bg-ink-bg px-4 py-3 text-[15px] outline-none focus:border-[rgb(var(--gold)/0.5)] resize-y min-h-20 placeholder:text-ink-muted transition-colors"
               />
               <div className="flex items-center justify-between gap-3 mt-3">
                 <p className="text-[11px] text-ink-muted">Real execution: plan → steps → tools → synthesis. Progress persists if you refresh.</p>
@@ -355,7 +355,7 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
                     <Square className="h-4 w-4 fill-current" /> {t.chat.stop}
                   </button>
                 ) : (
-                  <button onClick={runAgent} disabled={task.trim().length < 3} className="flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg px-5 py-2.5 text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-40">
+                  <button onClick={runAgent} disabled={task.trim().length < 3} className="flex items-center gap-2 rounded-xl bg-ink-accent text-ink-accent-fg px-5 py-2.5 text-sm font-semibold transition-all hover:brightness-110 disabled:opacity-40 shadow-[0_1px_2px_rgb(0_0_0/0.3),inset_0_1px_0_rgb(255_255_255/0.25)]">
                     <Play className="h-4 w-4" strokeWidth={2} /> {t.agents.run}
                   </button>
                 )}
@@ -413,8 +413,8 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
             </div>
 
             {/* History */}
-            <div className="rounded-2xl border border-ink-border bg-ink-surface p-5">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-secondary">{t.agents.history}</h2>
+            <div className="panel p-5">
+              <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-gold-strong/90">{t.agents.history}</h2>
               <div className="mt-3 divide-y divide-ink-border">
                 {executions.length === 0 && <p className="py-6 text-sm text-ink-muted text-center">{t.agents.noHistory}</p>}
                 {executions.map((exec) => (
@@ -448,7 +448,7 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
 
           {/* ===== Settings form ===== */}
           <section className="xl:col-span-2 rounded-2xl border border-ink-border bg-ink-surface p-5 h-fit">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-ink-secondary flex items-center gap-2"><SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />Configuration</h2>
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-gold-strong/90 flex items-center gap-2"><SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} />Configuration</h2>
 
             <div className="mt-4 space-y-4">
               <div>
