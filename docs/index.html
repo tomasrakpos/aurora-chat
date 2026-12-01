@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aurora Workspace — The enterprise AI agent workspace</title>
+<meta name="description" content="Connect OpenAI, Anthropic, Gemini and any OpenAI-compatible endpoint. Build agents, stream conversations and execute real tasks — with encrypted credentials and enterprise-grade isolation." />
+<link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #0F121C; --surface: #171B29; --elevated: #1E2335; --border: #2B2F42;
+  --text: #EDE9DD; --secondary: #ACAA9C; --muted: #78766C;
+  --gold: #C9A961; --gold-strong: #E4CB8D;
+  --sidebar: #121520;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+::selection { background: rgba(201,169,97,.35); color: var(--text); }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif; font-size: 16px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+.serif { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
+.container { width: min(1120px, 100% - 3rem); margin-inline: auto; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
+
+/* ————— nav ————— */
+nav {
+  position: fixed; inset-inline: 0; top: 0; z-index: 50;
+  backdrop-filter: blur(14px); background: rgba(15,18,28,.72);
+  border-bottom: 1px solid rgba(201,169,97,.18);
+}
+.nav-inner { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; color: inherit; }
+.brand-mark {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: linear-gradient(158deg, #1D2438, #141826 55%, #0E1119);
+  border: 1px solid rgba(201,169,97,.55); color: var(--gold-strong);
+  display: grid; place-items: center; font-family: 'Fraunces', serif; font-weight: 600; font-size: 1.05rem;
+}
+.brand-name { font-family: 'Fraunces', serif; font-weight: 600; font-size: 1.1rem; letter-spacing: -0.01em; line-height: 1; }
+.brand-sub { display: block; font-size: .55rem; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); margin-top: 3px; }
+.nav-cta {
+  display: inline-flex; align-items: center; gap: .45rem; text-decoration: none;
+  font-size: .82rem; font-weight: 600; color: #1A1508;
+  background: linear-gradient(180deg, var(--gold-strong), var(--gold));
+  border-radius: .65rem; padding: .55rem 1.05rem;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 4px 18px rgba(201,169,97,.22);
+  transition: transform .18s ease, filter .18s ease;
+}
+.nav-cta:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+/* ————— hero ————— */
+header {
+  position: relative; min-height: 100svh;
+  display: flex; align-items: flex-end; overflow: hidden;
+}
+header img.art {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 62% 30%;
+  filter: saturate(.92);
+}
+.hero-veil { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11,14,22,.92) 0%, rgba(11,14,22,.68) 42%, rgba(11,14,22,.08) 78%), linear-gradient(0deg, rgba(15,18,28,1) 0%, transparent 30%); }
+.hero-content { position: relative; padding: 9rem 0 6rem; max-width: 700px; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: .6rem;
+  font-size: .62rem; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--gold-strong);
+}
+.eyebrow::before { content: ""; width: 2rem; height: 1px; background: rgba(201,169,97,.7); }
+h1 {
+  margin-top: 1.4rem; font-family: 'Fraunces', serif; font-weight: 500;
+  font-size: clamp(2.6rem, 6.4vw, 4.3rem); line-height: 1.02; letter-spacing: -0.015em; color: #F2EEE3;
+}
+h1 em {
+  font-style: italic; font-weight: 400;
+  background: linear-gradient(155deg, var(--gold-strong) 5%, var(--gold) 45%, var(--gold-strong) 90%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.lede { margin-top: 1.5rem; font-size: 1.06rem; line-height: 1.75; color: #C7C4B6; max-width: 34rem; }
+.hero-ctas { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2.2rem; }
+.btn {
+  display: inline-flex; align-items: center; gap: .55rem; text-decoration: none;
+  font-weight: 600; font-size: .9rem; border-radius: .75rem; padding: .8rem 1.5rem; transition: all .18s ease;
+}
+.btn-gold { background: linear-gradient(180deg, var(--gold-strong), var(--gold)); color: #1A1508; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 6px 26px rgba(201,169,97,.25); }
+.btn-gold:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.btn-ghost { color: var(--text); border: 1px solid rgba(201,169,97,.4); background: rgba(201,169,97,.06); }
+.btn-ghost:hover { background: rgba(201,169,97,.12); border-color: rgba(201,169,97,.65); }
+.hero-note { margin-top: 1.6rem; font-size: .72rem; letter-spacing: .04em; color: #8F8C7E; }
+
+/* ————— sections ————— */
+section { padding: 5.5rem 0; border-top: 1px solid rgba(201,169,97,.12); }
+.section-head { max-width: 46rem; margin-bottom: 3rem; }
+h2 { font-family: 'Fraunces', serif; font-weight: 500; font-size: clamp(1.7rem, 3.4vw, 2.5rem); letter-spacing: -0.015em; line-height: 1.15; color: #F0EDE2; }
+.section-head p { margin-top: 1rem; color: var(--secondary); line-height: 1.75; }
+
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 1rem;
+  padding: 1.6rem; transition: transform .2s ease, border-color .2s ease;
+}
+.card:hover { transform: translateY(-3px); border-color: rgba(201,169,97,.4); }
+.card h3 { font-family: 'Fraunces', serif; font-size: 1.12rem; font-weight: 500; margin: .9rem 0 .45rem; color: #ECE9DE; }
+.card p { font-size: .88rem; color: var(--secondary); line-height: 1.7; }
+.icon-chip {
+  width: 40px; height: 40px; border-radius: .65rem; display: grid; place-items: center;
+  border: 1px solid rgba(201,169,97,.4); background: rgba(201,169,97,.08);
+}
+.icon-chip svg { width: 20px; height: 20px; stroke: var(--gold-strong); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 1rem; overflow: hidden; }
+.step { background: var(--surface); padding: 1.8rem; }
+.step + .step { border-inline-start: 1px solid var(--border); }
+.step-num { font-family: 'Fraunces', serif; font-size: 2rem; color: var(--gold); line-height: 1; }
+.step h3 { margin: .8rem 0 .4rem; font-size: 1rem; font-weight: 600; }
+.step p { font-size: .85rem; color: var(--secondary); }
+
+.providers { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.8rem; }
+.chip {
+  font-size: .78rem; color: #D8D4C6; border: 1px solid var(--border);
+  background: var(--elevated); border-radius: 999px; padding: .35rem .9rem;
+}
+
+.security { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2.5rem; align-items: center; }
+.security-list { list-style: none; display: grid; gap: .85rem; }
+.security-list li { display: flex; gap: .65rem; align-items: flex-start; font-size: .9rem; color: #CFCCC0; }
+.security-list li b { color: #F0EDE2; font-weight: 600; }
+.seal {
+  border: 1px solid rgba(201,169,97,.35); border-radius: 1.25rem; padding: 2.2rem; text-align: center;
+  background: radial-gradient(120% 120% at 50% 0%, rgba(201,169,97,.12), transparent 60%), var(--surface);
+}
+.seal .serif { font-size: 3.4rem; color: var(--gold-strong); line-height: 1; }
+.seal small { display: block; margin-top: .8rem; font-size: .62rem; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+
+footer {
+  border-top: 1px solid rgba(201,169,97,.12);
+  padding: 2rem 0 2.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+  font-size: .78rem; color: var(--muted);
+}
+footer a { color: var(--secondary); text-decoration: none; }
+footer a:hover { color: var(--text); }
+
+@media (max-width: 900px) {
+  .grid-3 { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: 1fr; }
+  .step + .step { border-inline-start: 0; border-top: 1px solid var(--border); }
+  .security { grid-template-columns: 1fr; }
+  header img.art { object-position: 66% 30%; }
+  .hero-veil { background: linear-gradient(90deg, rgba(11,14,22,.9), rgba(11,14,22,.45) 70%, rgba(11,14,22,.15)), linear-gradient(0deg, rgba(15,18,28,1) 0%, transparent 45%); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="container nav-inner">
+    <a class="brand" href="./" aria-label="Aurora Workspace — home">
+      <span class="brand-mark">A</span>
+      <span class="brand-name">Aurora<span class="brand-sub">Workspace</span></span>
+    </a>
+    <a class="nav-cta" href="https://aurora-workspace-tomasrakpos.vercel.app" target="_blank" rel="noopener noreferrer">Open the app
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </a>
+  </div>
+</nav>
+
+<header>
+  <img class="art" src="./assets/auth-aurora.jpg" alt="Art-deco champagne arches beneath aurora ribbons" />
+  <div class="hero-veil"></div>
+  <div class="container hero-content">
+    <span class="eyebrow">Enterprise AI, formally done</span>
+    <h1>Every model.<br/>Every agent.<br/><em>One workspace.</em></h1>
+    <p class="lede">Connect the AI providers you trust, build agents that execute real tasks, and keep every key sealed at rest — a quiet, formal home for serious AI work.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-gold" href="https://aurora-workspace-tomasrakpos.vercel.app" target="_blank" rel="noopener noreferrer">Open Aurora Workspace
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="#security">Read the security model</a>
+    </div>
+    <p class="hero-note">Currently in private preview — access is granted to the Aurora team.</p>
+  </div>
+</header>
+
+<main>
+  <section id="capabilities">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Capabilities</span>
+        <h2>A house for the whole craft of applied AI.</h2>
+        <p>From a blank prompt to a scheduled, audited agent run — one workspace, one identity, one bill of trust.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card"><div class="icon-chip"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Streaming chat</h3><p>Multi-turn conversations with true SSE streaming, provider-native adapters, regenerate &amp; edit, file grounding (PDF/DOCX/CSV), and a model picker scoped to what you explicitly enabled.</p></div>
+        <div class="card"><div class="icon-chip"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="12" cy="14" r="1.6"/></svg></div><h3>Agents that execute</h3><p>Purpose-built agents with system instructions, tools and memory. Watch plan → steps → tools → synthesis unfold live, with persisted execution history and mid-run cancellation.</p></div>
+        <div class="card"><div class="icon-chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><h3>Honest telemetry</h3><p>Token usage, latency, error rate and upper-bound cost per provider and day. When a provider does not report usage, Aurora says so — it never invents numbers.</p></div>
+        <div class="card"><div class="icon-chip"><svg viewBox="0 0 24 24"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/></svg></div><h3>Sealed credentials</h3><p>Provider keys are AES-256-GCM encrypted at rest, decrypted only inside the server call that needs them — never in the browser, never in logs.</p></div>
+        <div class="card"><div class="icon-chip"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg></div><h3>Every provider</h3><p>OpenAI, Anthropic, Gemini, OpenRouter, DeepSeek, Groq, Together, Mistral, local Ollama, or any OpenAI-compatible endpoint — one registry, three wire families.</p></div>
+        <div class="card"><div class="icon-chip"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 5a3.2 3.2 0 0 1 0 6.2"/><path d="M18.5 14.7a5.5 5.5 0 0 1 2 4.3"/></svg></div><h3>Workspaces &amp; RLS</h3><p>Personal and team workspaces with row-level security on every table — a member can never see another workspace's conversations, keys or files.</p></div>
+      </div>
+      <div class="providers" id="providers">
+        <span class="chip">OpenAI</span><span class="chip">Anthropic</span><span class="chip">Google Gemini</span><span class="chip">OpenRouter</span><span class="chip">DeepSeek</span><span class="chip">Groq</span><span class="chip">Together AI</span><span class="chip">Mistral</span><span class="chip">Ollama (local)</span><span class="chip">OpenAI-compatible</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">The ritual</span>
+        <h2>Three moves to first value.</h2>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="step-num">I.</div><h3>Connect a provider</h3><p>Paste a key. Aurora detects which models are genuinely free and enables exactly those — paid models stay off until you say so.</p></div>
+        <div class="step"><div class="step-num">II.</div><h3>Open a conversation</h3><p>Stream answers with your own models, attach documents, pin the ones that matter and keep the history in your workspace.</p></div>
+        <div class="step"><div class="step-num">III.</div><h3>Compose an agent</h3><p>Give it instructions, tools and a budget — then watch it plan, act and report, with every step on the record.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="security">
+    <div class="container">
+      <div class="security">
+        <div>
+          <span class="eyebrow">The vault</span>
+          <h2>Credentials you can actually trust.</h2>
+          <ul class="security-list" style="margin-top:1.6rem">
+            <li><span>—</span><span><b>AES-256-GCM at rest</b>, random IV per encryption, key versioning, auth-tag verification.</span></li>
+            <li><span>—</span><span><b>Server-side only</b> decryption; the browser never receives provider keys.</span></li>
+            <li><span>—</span><span><b>SSRF-guarded</b> base URLs: HTTPS only, private ranges and internal hostnames rejected.</span></li>
+            <li><span>—</span><span><b>Row-level security</b> on every table; the service-role key never ships to clients.</span></li>
+            <li><span>—</span><span><b>Audit log</b> for credential and provider lifecycle events.</span></li>
+          </ul>
+        </div>
+        <div class="seal" aria-hidden="true">
+          <div class="serif">✦</div>
+          <div class="serif" style="font-size:1.3rem;color:#EDE9DD">Aurora Workspace</div>
+          <small>Enterprise AI Infrastructure · MMXXVI</small>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="container">
+  <footer>
+    <span>© MMXXVI Aurora Workspace · The enterprise AI agent workspace</span>
+    <span><a href="https://github.com/tomasrakpos/aurora-chat" target="_blank" rel="noopener noreferrer">Source on GitHub</a> · <a href="https://aurora-workspace-tomasrakpos.vercel.app" target="_blank" rel="noopener noreferrer">Open the app</a></span>
+  </footer>
+</div>
+
+</body>
+</html>
