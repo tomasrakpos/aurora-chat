@@ -60,3 +60,30 @@ npm test
 npm run build
 npm run dev
 ```
+
+---
+
+## Production Deployment
+
+| Resource | Value |
+| --- | --- |
+| Live application | https://aurora-agent-workspace.vercel.app |
+| Health probe | https://aurora-agent-workspace.vercel.app/api/health |
+| Vercel project | `aurora-agent-workspace` (`prj_wl68QNyWmnq6ZYV5OjNAva4XnpJi`, team `tomasrakpos`) |
+| Vercel deployment | `dpl_CxcS651YSmc9CyMUkSMGicYygbwg` — state `READY`, commit `8d140a0`, branch `arena/e91a3e80-aurora-chat` |
+| Supabase project | `nwgaaisfepkreguyptop` (`https://nwgaaisfepkreguyptop.supabase.co`), 17 RLS-enabled tables + private `workspace-files` bucket |
+
+Environment variables are configured for `production`, `preview`, and `development` on the Vercel project:
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (encrypted), and `CREDENTIALS_ENCRYPTION_KEY` (encrypted AES-256-GCM master key).
+
+Runtime mode is chosen automatically: when the process detects Vercel (`VERCEL` env), Aurora always talks to Supabase directly and refuses to fall back to the local sandbox store. `GET /api/health` reports the active mode — production currently reports `{"status":"ok","backendMode":"supabase"}`.
+
+### Connecting an AI provider
+
+The deployment ships **without any AI credentials**, by design: no model is shown as available until a provider passes a real connection test. Sign in, then open **Providers → Add provider**, pick a type, paste your API key (optionally a Base URL / custom headers), run **Test connection**, then **Discover models** and enable the ones you want. Until then the composer, agents, and execution engine correctly report that no provider is configured instead of fabricating responses.
+
+### Re-deploying
+
+```bash
+git push origin arena/e91a3e80-aurora-chat   # branch is linked to the Vercel project
+```
