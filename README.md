@@ -39,18 +39,40 @@ Aurora is a production-grade, multi-provider enterprise AI Agent Workspace built
 
 ## Authentication: name + password only
 
-The sign-in form collects exactly two fields — **a name** and **a password**. There is no email field.
+The sign-in form collects exactly two fields — **a name** and **a password**. There is no email field,
+and the browser never talks to Supabase: everything runs through the Next.js server.
 
-- `POST /api/auth/session` (`src/app/api/auth/session/route.ts`) validates the name, maps it to a deterministic internal
-  account address (`src/server/auth/identity.ts`), and returns Supabase session tokens that the browser adopts with
-  `supabase.auth.setSession`. Signup provisions the Auth user with the service role and the `handle_new_user` trigger
-  creates the profile, personal workspace, membership and settings in one transaction.
-- Names are normalized (NFKC, collapsed whitespace, Persian `ي/ی` and `ك/ک` unified) before hashing, so `"آریا  راد"`,
-  `"آریا راد"` and `"آریا راد "` are the same account, and identity matching is case-insensitive.
-- The derived address is `u<32 hex chars>@id.aurora-workspace.app` — a one-way SHA-256 of the normalized name, so nothing
-  personal is stored in the mailbox namespace and no name→email table exists. Literal email addresses typed into the name
-  field still work, which keeps accounts created with the previous email form usable.
-- Auth attempts are rate limited (12/minute per IP) and failures return a generic "Name or password is incorrect."
+```
+browser ──(name, password)──▶ POST /api/auth/session ──▶ Supabase Auth (server-side)
+        ◀──httpOnly cookie───                              + service-role provisioning
+browser ──(cookie)──▶ /api/me, /api/chat/stream, …  ──▶ requireAuth (JWT verified server-side)
+```
+
+- `src/server/auth/identity.ts` normalizes the name (NFKC, collapsed whitespace, Persian `ي/ی` and `ك/ک`
+  unified, case-insensitive) and maps it to a deterministic, non-reversible account address
+  `u<32 hex>@id.aurora-workspace.app` (portable SHA-256 in `src/lib/identity`, verified against Node crypto
+  and NIST vectors). No name→email table exists. Literal emails still work for accounts created earlier.
+- Signup provisions the Auth user with the service role (`email_confirm: true`); the `handle_new_user`
+  trigger creates the profile, personal workspace, membership and settings in the same transaction.
+- The session is returned as **httpOnly, SameSite=Lax** cookies (`aurora_session_at`, `aurora_session_rt`),
+  so no token is ever readable by JavaScript. `requireAuth` reads the cookie (Bearer tokens still work for
+  API clients), rotates the access token via the refresh cookie, and bounds every Supabase call with a
+  **10 s deadline**. Auth calls in `/api/auth/session` are bounded at **12 s**, the browser gives up at
+  **20 s**, and every `apiFetch` call has a **25 s** ceiling — no request can hang for minutes.
+- `DELETE /api/auth/session` signs out (clears both cookies). Auth attempts are rate limited
+  (12/minute per IP) and failures return a generic, localized "Name or password is incorrect."
+
+### Verifying the pipeline in production
+
+`GET /api/auth/selftest?key=$AUTH_SELFTEST_KEY` runs the real chain — service-role provisioning,
+trigger bootstrap, GoTrue password grant, cookie-guard resolution — with a throwaway identity, then
+deletes it. Current production result: all five steps green, ~3 s total:
+
+```json
+{"ok":true,"steps":[{"name":"provision-user","ok":true,"ms":850},
+ {"name":"bootstrap-rows","ok":true,"ms":855},{"name":"password-signin","ok":true,"ms":436},
+ {"name":"cookie-guard","ok":true,"ms":338},{"name":"cleanup","ok":true,"ms":681}]}
+```
 
 ---
 
@@ -93,7 +115,7 @@ npm run dev
 Environment variables are configured for `production`, `preview`, and `development` on the Vercel project:
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (encrypted), and `CREDENTIALS_ENCRYPTION_KEY` (encrypted AES-256-GCM master key).
 
-Runtime mode is chosen automatically: when the process detects Vercel (`VERCEL` env), Aurora always talks to Supabase directly and refuses to fall back to the local sandbox store. `GET /api/health` reports the active mode plus secret-free configuration flags — production currently reports `{"status":"ok","backendMode":"supabase","supabaseConfigured":true,"serviceRoleConfigured":true,"credentialVaultConfigured":true}`. `GET /api/auth/session` reports the same for authentication (`{"nameAndPasswordOnly":true,"supabaseAuthConfigured":true,"provisioningConfigured":true}`).
+Runtime mode is chosen automatically: when the process detects Vercel (`VERCEL` env), Aurora always talks to Supabase directly and refuses to fall back to the local sandbox store. `GET /api/health` reports the active mode plus secret-free configuration flags — production currently reports `{"status":"ok","backendMode":"supabase","supabaseConfigured":true,"serviceRoleConfigured":true,"credentialVaultConfigured":true}`. `GET /api/auth/session` reports the same for authentication (`{"nameAndPasswordOnly":true,"supabaseAuthConfigured":true,"provisioningConfigured":true,"sessionTransport":"httpOnly-cookie"}`).
 
 ### Connecting an AI provider
 
