@@ -45,6 +45,25 @@ function anonClient() {
 }
 
 /**
+ * Diagnostics (no secrets, no identifiers): lets operators confirm the deployment can
+ * authenticate and provision accounts before a user ever submits the form.
+ */
+export async function GET() {
+  return NextResponse.json(
+    {
+      nameAndPasswordOnly: true,
+      supabaseAuthConfigured: Boolean(
+        process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      ),
+      provisioningConfigured: Boolean(
+        process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY,
+      ),
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
+}
+
+/**
  * Name + password sessions.
  *
  * The UI collects only a name and a password. This route maps the name to its

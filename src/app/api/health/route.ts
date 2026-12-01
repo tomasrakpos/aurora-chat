@@ -10,5 +10,8 @@ export async function GET() {
     supabaseConfigured: Boolean(
       process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     ),
+    // Booleans only — never the values. Confirms name+password signup can provision accounts.
+    serviceRoleConfigured: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+    credentialVaultConfigured: Boolean(process.env.CREDENTIALS_ENCRYPTION_KEY),
   });
 }
