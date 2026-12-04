@@ -1,0 +1,13 @@
+# dependencies
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# raw source photos (intermediate; processed copies live in assets/img)
+image-search/
+
+# logs
+*.log

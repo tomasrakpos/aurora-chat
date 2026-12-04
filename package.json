@@ -1,0 +1,16 @@
+{
+  "name": "aurora-store",
+  "version": "1.0.0",
+  "description": "فروشگاه اینترنتی آرورا — storefront فارسی (RTL) بدون وابستگی بیلد",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "python3 -m http.server 8080 --bind 0.0.0.0",
+    "build:pages": "node tools/build-pages.mjs",
+    "smoke": "node tools/smoke-test.mjs",
+    "test": "node tests/run.mjs && node tests/interactions.mjs && node tools/smoke-test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^27.0.0"
+  }
+}

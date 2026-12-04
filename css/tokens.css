@@ -1,0 +1,77 @@
+/* ============================================================
+   آرورا — Design Tokens
+   پالت: زرشکی (برند)، زرد گرم (تخفیف/کد)، خاکستری‌های خنثی
+   ============================================================ */
+:root {
+  /* brand */
+  --brand-900: #4d0e22;
+  --brand-800: #64132d;
+  --brand-700: #7c1a39;
+  --brand-600: #96274a;
+  --brand-500: #ab3358;
+  --brand-100: #f7e3ea;
+  --brand-50:  #fcf3f6;
+
+  /* semantic */
+  --sale:      #d81b4e;   /* درصد تخفیف */
+  --sale-soft: #fdeaef;
+  --gold:      #f7a800;   /* نشان‌های تبلیغاتی / کد تخفیف */
+  --gold-deep: #b26a00;
+  --gold-soft: #fff4d6;
+  --success:   #178a55;
+  --success-soft: #e3f5ec;
+  --danger:    #c62828;
+  --danger-soft:#fdeaea;
+  --info:      #2456a6;
+
+  /* neutrals */
+  --ink:       #232329;
+  --ink-2:     #55555e;
+  --ink-3:     #84848e;
+  --line:      #ebebf0;
+  --line-2:    #dfdfe6;
+  --bg:        #ffffff;
+  --bg-soft:   #f7f7f9;
+  --bg-mute:   #f1f1f4;
+
+  /* typography */
+  --font: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+  --fs-xs: 11px;
+  --fs-sm: 12.5px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+  --fs-3xl: 27px;
+
+  /* radius */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-pill: 999px;
+
+  /* shadow — سبک و مینیمال */
+  --sh-1: 0 1px 2px rgba(24, 24, 32, .05);
+  --sh-2: 0 4px 14px rgba(24, 24, 32, .07);
+  --sh-3: 0 10px 30px rgba(24, 24, 32, .12);
+  --sh-brand: 0 6px 18px rgba(150, 39, 74, .28);
+
+  /* layout */
+  --container: 1340px;
+  --gutter: 16px;
+  --header-h: 68px;
+
+  /* motion */
+  --tr: .22s cubic-bezier(.4, 0, .2, 1);
+
+  /* z-index */
+  --z-header: 60;
+  --z-drawer: 80;
+  --z-modal: 100;
+  --z-toast: 120;
+}
+
+/* breakpoint reference (use in media queries):
+   sm 640 / md 768 / lg 1024 / xl 1200 / 2xl 1440 */

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" fill="none">
+  <defs>
+    <linearGradient id="au" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#c2466b"/>
+      <stop offset="1" stop-color="#701632"/>
+    </linearGradient>
+  </defs>
+  <!-- mark: aurora arc -->
+  <g transform="translate(6,6)">
+    <rect width="52" height="52" rx="14" fill="url(#au)"/>
+    <path d="M12 34c4-12 10-18 14-18s10 6 14 18" stroke="#ffe9c9" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+    <path d="M18 34c2.6-7.5 5.8-11.5 8-11.5s5.4 4 8 11.5" stroke="#ffd98e" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85"/>
+    <circle cx="26" cy="13.5" r="3" fill="#ffe9c9"/>
+  </g>
+  <!-- wordmark -->
+  <text x="70" y="38" font-family="Vazirmatn, Tahoma, sans-serif" font-size="30" font-weight="800" fill="#2a2a30" direction="rtl">آـرورا</text>
+  <text x="71" y="54" font-family="Vazirmatn, Tahoma, sans-serif" font-size="11" font-weight="500" fill="#96274a" letter-spacing="1">AURORA · خریدی خوش‌سلیقه</text>
+</svg>
